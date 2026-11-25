@@ -13,7 +13,14 @@ return new class extends Migration
     {
         Schema::create('post_reactions', function (Blueprint $table) {
             $table->id();
-            $table->timestamps();
+            $table->string('type');
+
+            $table->foreignId('post_id')->constrained('posts')->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+
+            $table->timestamp('created_at')->useCurrent();
+
+            $table->unique(['post_id', 'user_id', 'type']);
         });
     }
 
