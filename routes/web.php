@@ -6,10 +6,15 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->middleware(['auth', 'verified']);
 
-Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+Route::middleware('auth')->prefix('profile')->group(function () {
+    Route::get('/{user:username}', [ProfileController::class, 'show'])
+        ->name('profile');
+
+
+    Route::get('/{user:username}/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/{user:username}', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/{user:username}', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
 });
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';
