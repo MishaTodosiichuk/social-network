@@ -4,6 +4,7 @@ import GroupList from "@/Components/app/GroupList.vue";
 import FollowingList from "@/Components/app/FollowingList.vue";
 import CreatePost from "@/Components/app/CreatePost.vue";
 import PostList from "@/Components/app/PostList.vue";
+import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 
 const groups = [
     {
@@ -90,19 +91,20 @@ const followers = [
 
 <template>
     <Head title="Social Media Network"/>
+    <AuthenticatedLayout>
+        <div class="lg:grid lg:grid-cols-12 flex flex-col gap-3 w-full p-4 lg:h-[calc(100vh-4rem)] lg:overflow-hidden">
+            <div class="lg:col-span-3 lg:order-1 lg:h-[400px] overflow-hidden">
+                <GroupList :groups="groups"/>
+            </div>
 
-    <div class="lg:grid lg:grid-cols-12 flex flex-col gap-3 w-full p-4">
-        <div class="lg:col-span-3 lg:order-1 lg:h-[400px] overflow-hidden">
-            <GroupList :groups="groups"/>
-        </div>
+            <div class="lg:col-span-3 lg:order-3 lg:h-[400px] overflow-hidden">
+                <FollowingList :followers="followers"/>
+            </div>
 
-        <div class="lg:col-span-3 lg:order-3 lg:h-[400px] overflow-hidden">
-            <FollowingList :followers="followers"/>
+            <div class="lg:col-span-6 lg:order-2 flex flex-col min-w-0 min-h-0 lg:h-full">
+                <CreatePost class="shrink-0" />
+                <PostList />
+            </div>
         </div>
-        
-        <div class="lg:col-span-6 lg:order-2 flex flex-col min-w-0">
-            <CreatePost />
-            <PostList />
-        </div>
-    </div>
+    </AuthenticatedLayout>
 </template>

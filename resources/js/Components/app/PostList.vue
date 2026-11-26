@@ -63,7 +63,11 @@ const posts: Post[] = [
 </script>
 
 <template>
-    <section class="flex-1 overflow-auto">
-       <PostItem v-for="post in posts" :key="post.id" :post="post"/>
+    <section class="flex-1 min-h-0 overflow-y-auto pr-1">
+        <PostItem
+            v-for="post in posts"
+            :key="post.id"
+            :post="post"
+        />
     </section>
 </template>
