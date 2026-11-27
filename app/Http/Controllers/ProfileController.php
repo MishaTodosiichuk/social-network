@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Contracts\ProfileImageInterface;
+use App\Data\UserData;
+use App\Http\Requests\ProfileImagesUpdateRequest;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -14,15 +17,17 @@ use Inertia\Response;
 
 class ProfileController extends Controller
 {
+    public function __construct(
+        private readonly ProfileImageInterface $profileImageService,
+    ) {}
+
     /**
      * Display the user's profile form.
      */
     public function show(User $user): Response
     {
         return Inertia::render('Profile/Show', [
-            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
-            'status' => session('status'),
-            'user' => $user,
+            'user' => UserData::fromModel($user),
         ]);
     }
     public function edit(Request $request): Response
@@ -33,6 +38,18 @@ class ProfileController extends Controller
         ]);
     }
 
+    public function updateImages(ProfileImagesUpdateRequest $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $this->profileImageService->updateImages($user, [
+            'cover' => $request->file('cover'),
+            'avatar' => $request->file('avatar'),
+        ]);
+
+        return back();
+    }
     /**
      * Update the user's profile information.
      */

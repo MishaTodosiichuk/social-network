@@ -6,6 +6,6 @@ export interface User {
     created_at?: string;
     updated_at?: string;
     username: string;
-    cover_path: string | null;
-    avatar_path: string | null;
+    cover_url: string | null;
+    avatar_url: string | null;
 }
