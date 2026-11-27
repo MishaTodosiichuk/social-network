@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import {Follower} from "@/enums/FollowerType";
+import {Follower} from "@/types/follower";
 import {Disclosure, DisclosureButton, DisclosurePanel} from "@headlessui/vue";
 import SvgIcon from "@/Components/app/SvgIcon.vue";
 import SearchableList from "@/Components/app/SearchableList.vue";

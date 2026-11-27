@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Disclosure, DisclosureButton } from '@headlessui/vue';
-import { Post } from '@/enums/PostType';
+import { Post } from '@/types/post';
 import SvgIcon from '@/Components/app/SvgIcon.vue';
 import ExpandableHeight from "@/Components/app/ExpandableHeight.vue";
 

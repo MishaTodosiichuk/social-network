@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import PostItem from "@/Components/app/PostItem.vue";
-import {Post} from "@/enums/PostType";
+import {Post} from "@/types/post";
 
 const posts: Post[] = [
     {

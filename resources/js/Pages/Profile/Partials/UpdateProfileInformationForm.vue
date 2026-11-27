@@ -4,7 +4,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { User } from '@/enums/UserType';
+import { User } from '@/types/user';
 
 defineProps<{
     mustVerifyEmail?: boolean;

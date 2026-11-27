@@ -7,11 +7,11 @@ import TabItem from "@/Pages/Profile/Partials/TabItem.vue";
 import Edit from "@/Pages/Profile/Edit.vue";
 import SvgIcon from "@/Components/app/SvgIcon.vue";
 import StatusBanner from "@/Pages/Profile/StatusBanner.vue";
-import { User } from "@/enums/UserType";
+import { User } from "@/types/user";
 import { isSameUser } from "@/helpers/auth";
 import {useProfileImages} from "@/сomposable/useProfileImages";
 import {useBannerNotification} from "@/сomposable/useBannerNotification";
-import {FlashBanner} from "@/enums/FlashBannerType";
+import {FlashBanner} from "@/types/notification";
 
 const props = defineProps<{
     user: User;

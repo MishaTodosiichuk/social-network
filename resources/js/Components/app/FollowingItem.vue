@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Follower } from '@/enums/FollowerType';
+import { Follower } from '@/types/follower';
 
 interface Props {
     follower: Follower;

@@ -1,6 +1,6 @@
-import {Group} from "@/enums/GroupType";
-import {Author} from "@/enums/AuthorType";
-import {Attachment} from "@/enums/AttachmentType";
+import {Group} from "@/types/group";
+import {Author} from "@/types/author";
+import {Attachment} from "@/types/attachment";
 
 export interface Post {
     id: number | string;

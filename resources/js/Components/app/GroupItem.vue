@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Group } from '@/enums/GroupType';
+import { Group } from '@/types/group';
 
 interface Props {
     group: Group;

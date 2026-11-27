@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {Disclosure, DisclosureButton, DisclosurePanel} from '@headlessui/vue';
 import SvgIcon from '@/Components/app/SvgIcon.vue';
-import {Group} from '@/enums/GroupType';
+import {Group} from '@/types/group';
 import SearchableList from "@/Components/app/SearchableList.vue";
 import GroupItem from "@/Components/app/GroupItem.vue";
 

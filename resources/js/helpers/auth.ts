@@ -1,4 +1,4 @@
-import { User } from '@/enums/UserType';
+import { User } from '@/types/user';
 
 export function isSameUser(
     profileUser: Pick<User, 'id' | 'username'> | null | undefined,
