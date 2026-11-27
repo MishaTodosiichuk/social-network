@@ -44,6 +44,10 @@ expect()->extend('toBeOne', function () {
 |
 */
 
+uses(
+    RefreshDatabase::class,
+)->in('Feature');
+
 function something()
 {
     // ..

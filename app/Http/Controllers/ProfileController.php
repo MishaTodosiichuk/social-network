@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Contracts\ProfileImageInterface;
+use App\Contracts\ProfileUpdateServiceInterface;
 use App\Data\UserData;
 use App\Http\Requests\ProfileImagesUpdateRequest;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\User;
+use App\Support\BannerPayload;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,6 +21,7 @@ class ProfileController extends Controller
 {
     public function __construct(
         private readonly ProfileImageInterface $profileImageService,
+        private readonly ProfileUpdateServiceInterface $profileUpdateService,
     ) {}
 
     /**
@@ -30,6 +33,7 @@ class ProfileController extends Controller
             'user' => UserData::fromModel($user),
         ]);
     }
+
     public function edit(Request $request): Response
     {
         return Inertia::render('Profile/Edit', [
@@ -48,22 +52,35 @@ class ProfileController extends Controller
             'avatar' => $request->file('avatar'),
         ]);
 
-        return back();
+        return back()->with(
+            'banner',
+            BannerPayload::success(
+                title: 'Images updated',
+                message: 'Profile images updated successfully.',
+            )->toArray(),
+        );
     }
+
     /**
      * Update the user's profile information.
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        /** @var User $user */
+        $user = $request->user();
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
-        }
+        $updatedUser = $this->profileUpdateService->update(
+            $user,
+            $request->validated(),
+        );
 
-        $request->user()->save();
-
-        return Redirect::route('profile.edit');
+        return to_route('profile', $updatedUser)->with(
+            'banner',
+            BannerPayload::success(
+                title: 'Profile saved',
+                message: 'Profile information updated successfully.',
+            )->toArray(),
+        );
     }
 
     /**

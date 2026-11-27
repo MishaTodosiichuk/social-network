@@ -18,7 +18,13 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'max:255', 'regex:/^[\w\-\.]+$/i'],
+            'username' => [
+                'required',
+                'string',
+                'max:255',
+                'regex:/^[\w\-\.]+$/i',
+                Rule::unique(User::class, 'username')->ignore($this->user()?->id),
+            ],
             'email' => [
                 'required',
                 'string',
@@ -33,7 +39,7 @@ class ProfileUpdateRequest extends FormRequest
     public function messages()
     {
         return [
-            'not_regex' => 'Username can only contain alphanumeric characters, dash (-) and dot (.).'
+            'not_regex' => 'Username can only contain alphanumeric characters, dash (-) and dot (.).',
         ];
     }
 }

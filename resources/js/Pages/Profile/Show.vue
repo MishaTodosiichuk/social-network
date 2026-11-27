@@ -1,18 +1,17 @@
 <script setup lang="ts">
-import { computed, toRef } from "vue";
+import {computed, ref, toRef, watch} from "vue";
 import { usePage } from "@inertiajs/vue3";
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/vue";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import TabItem from "@/Pages/Profile/Partials/TabItem.vue";
 import Edit from "@/Pages/Profile/Edit.vue";
-import PrimaryButton from "@/Components/PrimaryButton.vue";
 import SvgIcon from "@/Components/app/SvgIcon.vue";
 import StatusBanner from "@/Pages/Profile/StatusBanner.vue";
 import { User } from "@/enums/UserType";
 import { isSameUser } from "@/helpers/auth";
-import { ref } from "vue";
-import {useBannerNotification} from "@/сomposable/useBannerNotification";
 import {useProfileImages} from "@/сomposable/useProfileImages";
+import {useBannerNotification} from "@/сomposable/useBannerNotification";
+import {FlashBanner} from "@/enums/FlashBannerType";
 
 const props = defineProps<{
     user: User;
@@ -25,19 +24,44 @@ const avatarInput = ref<HTMLInputElement | null>(null);
 const authUser = computed(() => page.props.auth.user as User | null);
 const isOwnProfile = computed<boolean>(() => isSameUser(props.user, authUser.value));
 
-const bannerRef = ref<ReturnType<typeof useBannerNotification> | null>(null);
-
 const images = useProfileImages({
     user: toRef(props, "user"),
-    onBeforeEdit: () => bannerRef.value?.clearFeedback(),
-    onSaved: () => bannerRef.value?.showSuccessToast("Profile images updated successfully."),
-    onError: () => bannerRef.value?.clearFeedback(),
+    onBeforeEdit: () => banner.clearFeedback(),
+    onSaved: () => banner.showSuccessToast("Profile images updated successfully."),
+    onError: () => banner.clearFeedback(),
 });
 
-bannerRef.value = useBannerNotification({
+const uploadErrorRef = computed<string | null>(() => images.uploadError.value);
+
+const banner = useBannerNotification({
     hasUnsaved: images.hasUnsavedImages,
-    error: images.uploadError,
+    error: uploadErrorRef,
 });
+
+function handleEditSaved(message = "Profile updated successfully.") {
+    banner.showSuccessToast(message);
+}
+
+function handleEditError(message: string) {
+    banner.showErrorToast(message);
+}
+
+watch(
+    () => page.props.flash?.banner as FlashBanner | null | undefined,
+    (flashBanner) => {
+        if (!flashBanner?.message) {
+            return;
+        }
+
+        if (flashBanner.type === 'error') {
+            banner.showErrorToast(flashBanner.message);
+            return;
+        }
+
+        banner.showSuccessToast(flashBanner.message);
+    },
+    { immediate: true }
+);
 </script>
 
 <template>
@@ -46,16 +70,16 @@ bannerRef.value = useBannerNotification({
             <section class="pointer-events-none fixed top-18 right-4 z-30 flex w-full max-w-sm justify-end">
                 <StatusBanner
                     class="pointer-events-auto w-full"
-                    :show="bannerRef?.showBanner ?? false"
-                    :type="bannerRef?.bannerType ?? 'info'"
-                    :with-actions="(bannerRef?.bannerType ?? 'info') === 'warning'"
-                    :closable="(bannerRef?.bannerType ?? 'info') !== 'warning'"
+                    :show="banner.showBanner.value"
+                    :type="banner.bannerType.value"
+                    :with-actions="banner.bannerType.value === 'warning'"
+                    :closable="banner.bannerType.value !== 'warning'"
                     :saving="images.isSaving.value"
-                    :title="bannerRef?.bannerTitle"
-                    :message="bannerRef?.bannerMessage"
+                    :title="banner.bannerTitle.value"
+                    :message="banner.bannerMessage.value"
                     @save="images.saveImageChanges"
                     @cancel="images.cancelImageChanges"
-                    @close="bannerRef?.dismissNotification"
+                    @close="banner.dismissNotification"
                 />
             </section>
 
@@ -118,15 +142,8 @@ bannerRef.value = useBannerNotification({
                             </template>
                         </div>
 
-                        <div class="flex justify-between items-center flex-1 p-4">
+                        <div class="flex justify-start items-center flex-1 p-4">
                             <h1 class="font-bold text-lg">{{ user.name }}</h1>
-                            <PrimaryButton
-                                v-if="isOwnProfile"
-                                type="button"
-                            >
-                                <SvgIcon name="pencil" :size="1" class="mr-2"/>
-                                Edit Profile
-                            </PrimaryButton>
                         </div>
                     </div>
                 </div>
@@ -134,9 +151,6 @@ bannerRef.value = useBannerNotification({
                 <div class="border-t">
                     <TabGroup>
                         <TabList class="flex bg-white">
-                            <Tab v-if="isOwnProfile" v-slot="{ selected }" as="template">
-                                <TabItem :selected="selected" text="About"/>
-                            </Tab>
                             <Tab v-slot="{ selected }" as="template">
                                 <TabItem :selected="selected" text="Posts"/>
                             </Tab>
@@ -149,12 +163,12 @@ bannerRef.value = useBannerNotification({
                             <Tab v-slot="{ selected }" as="template">
                                 <TabItem :selected="selected" text="Photos"/>
                             </Tab>
+                            <Tab v-if="isOwnProfile" v-slot="{ selected }" as="template">
+                                <TabItem :selected="selected" text="My profile"/>
+                            </Tab>
                         </TabList>
 
                         <TabPanels class="mt-4 ">
-                            <TabPanel v-if="isOwnProfile" class="shadow">
-                                <Edit/>
-                            </TabPanel>
                             <TabPanel class="shadow">
                                 Posts content
                             </TabPanel>
@@ -166,6 +180,12 @@ bannerRef.value = useBannerNotification({
                             </TabPanel>
                             <TabPanel class="shadow">
                                 Photos content
+                            </TabPanel>
+                            <TabPanel v-if="isOwnProfile" class="shadow">
+                                <Edit
+                                    @saved="handleEditSaved"
+                                    @error="handleEditError"
+                                />
                             </TabPanel>
                         </TabPanels>
                     </TabGroup>

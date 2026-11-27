@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Traits\HasProfileImages;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -21,9 +21,10 @@ use Spatie\Sluggable\SlugOptions;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, HasUuids, HasSlug {
+    use HasFactory, HasSlug, HasUuids, Notifiable {
         HasSlug::resolveRouteBindingQuery insteadof HasUuids;
     }
+
     use HasProfileImages;
 
     /**

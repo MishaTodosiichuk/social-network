@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['uuid', 'body', 'user_id', 'group_id',])]
+#[Fillable(['uuid', 'body', 'user_id', 'group_id'])]
 class Post extends Model
 {
     use HasUuids, SoftDeletes;
@@ -18,10 +18,12 @@ class Post extends Model
     {
         return ['uuid'];
     }
+
     public function getRouteKeyName(): string
     {
         return 'uuid';
     }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

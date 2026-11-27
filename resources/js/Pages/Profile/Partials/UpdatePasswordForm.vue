@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { ref } from 'vue';
+import { useForm } from '@inertiajs/vue3';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+
+const emit = defineEmits<{
+    error: [message: string];
+}>();
 
 const passwordInput = ref<HTMLInputElement | null>(null);
 const currentPasswordInput = ref<HTMLInputElement | null>(null);
@@ -15,24 +19,32 @@ const form = useForm({
     password_confirmation: '',
 });
 
-const updatePassword = () => {
+function extractErrorMessage(errors: Record<string, string>): string {
+    const firstError = Object.values(errors)[0];
+    return firstError ?? 'Could not update password. Please check your inputs.';
+}
+
+function updatePassword() {
     form.put(route('password.update'), {
         preserveScroll: true,
         onSuccess: () => {
             form.reset();
         },
-        onError: () => {
+        onError: (errors) => {
             if (form.errors.password) {
                 form.reset('password', 'password_confirmation');
                 passwordInput.value?.focus();
             }
+
             if (form.errors.current_password) {
                 form.reset('current_password');
                 currentPasswordInput.value?.focus();
             }
+
+            emit('error', extractErrorMessage(errors));
         },
     });
-};
+}
 </script>
 
 <template>
@@ -43,12 +55,11 @@ const updatePassword = () => {
             </h2>
 
             <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                Ensure your account is using a long, random password to stay
-                secure.
+                Ensure your account is using a long, random password to stay secure.
             </p>
         </header>
 
-        <form @submit.prevent="updatePassword" class="mt-6 space-y-6">
+        <form class="mt-6 space-y-6" @submit.prevent="updatePassword">
             <div>
                 <InputLabel for="current_password" value="Current Password" />
 
@@ -61,10 +72,7 @@ const updatePassword = () => {
                     autocomplete="current-password"
                 />
 
-                <InputError
-                    :message="form.errors.current_password"
-                    class="mt-2"
-                />
+                <InputError :message="form.errors.current_password" class="mt-2" />
             </div>
 
             <div>
@@ -83,10 +91,7 @@ const updatePassword = () => {
             </div>
 
             <div>
-                <InputLabel
-                    for="password_confirmation"
-                    value="Confirm Password"
-                />
+                <InputLabel for="password_confirmation" value="Confirm Password" />
 
                 <TextInput
                     id="password_confirmation"
@@ -96,28 +101,13 @@ const updatePassword = () => {
                     autocomplete="new-password"
                 />
 
-                <InputError
-                    :message="form.errors.password_confirmation"
-                    class="mt-2"
-                />
+                <InputError :message="form.errors.password_confirmation" class="mt-2" />
             </div>
 
             <div class="flex items-center gap-4">
-                <PrimaryButton :disabled="form.processing">Save</PrimaryButton>
-
-                <Transition
-                    enter-active-class="transition ease-in-out"
-                    enter-from-class="opacity-0"
-                    leave-active-class="transition ease-in-out"
-                    leave-to-class="opacity-0"
-                >
-                    <p
-                        v-if="form.recentlySuccessful"
-                        class="text-sm text-gray-600 dark:text-gray-400"
-                    >
-                        Saved.
-                    </p>
-                </Transition>
+                <PrimaryButton :disabled="form.processing">
+                    Save
+                </PrimaryButton>
             </div>
         </form>
     </section>

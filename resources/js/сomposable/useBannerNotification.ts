@@ -18,17 +18,22 @@ export function useBannerNotification(options: UseBannerNotificationOptions) {
         error,
         unsavedTitle = "Unsaved profile changes",
         unsavedMessage = "You have unsaved profile image changes.",
-        errorTitle = "Upload error",
+        errorTitle = "Error",
         successTitle = "Success",
         durationMs = 3000,
     } = options;
 
     const successMessage = ref<string | null>(null);
+    const submittedError = ref<string | null>(null);
     const errorDismissed = ref<boolean>(false);
     let successTimer: ReturnType<typeof setTimeout> | null = null;
 
     const activeError = computed<string | null>(() => {
-        return errorDismissed.value ? null : error.value;
+        if (errorDismissed.value) {
+            return null;
+        }
+
+        return submittedError.value ?? error.value;
     });
 
     const showBanner = computed<boolean>(() => {
@@ -75,11 +80,13 @@ export function useBannerNotification(options: UseBannerNotificationOptions) {
     function clearFeedback() {
         clearSuccessTimer();
         successMessage.value = null;
+        submittedError.value = null;
         errorDismissed.value = false;
     }
 
     function showSuccessToast(message: string) {
         clearSuccessTimer();
+        submittedError.value = null;
         errorDismissed.value = false;
         successMessage.value = message;
         successTimer = setTimeout(() => {
@@ -88,9 +95,17 @@ export function useBannerNotification(options: UseBannerNotificationOptions) {
         }, durationMs);
     }
 
+    function showErrorToast(message: string) {
+        clearSuccessTimer();
+        successMessage.value = null;
+        errorDismissed.value = false;
+        submittedError.value = message;
+    }
+
     function dismissNotification() {
         clearSuccessTimer();
         successMessage.value = null;
+        submittedError.value = null;
         errorDismissed.value = true;
     }
 
@@ -105,6 +120,7 @@ export function useBannerNotification(options: UseBannerNotificationOptions) {
         bannerMessage,
         clearFeedback,
         showSuccessToast,
+        showErrorToast,
         dismissNotification,
     };
 }

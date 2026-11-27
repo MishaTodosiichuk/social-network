@@ -12,17 +12,19 @@ class EnsureOwnProfile
     /**
      * Handle an incoming request.
      *
-     * @param Closure(Request): (Response) $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
         $authUser = $request->user();
         $profileUser = $request->route('user');
 
-        if (!$authUser) abort(401);
+        if (! $authUser) {
+            abort(401);
+        }
 
         if ($profileUser instanceof User) {
-            if ((int)$authUser->id !== (int)$profileUser->id) {
+            if ((int) $authUser->id !== (int) $profileUser->id) {
                 abort(403, 'You do not have permission to access this profile.');
             }
         } elseif (is_string($profileUser)) {

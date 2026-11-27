@@ -1,22 +1,42 @@
 <script setup lang="ts">
+import { Link, useForm, usePage } from '@inertiajs/vue3';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { User } from '@/enums/UserType';
 
 defineProps<{
-    mustVerifyEmail?: Boolean;
-    status?: String;
+    mustVerifyEmail?: boolean;
+    status?: string;
 }>();
 
-const user = usePage().props.auth.user;
+const emit = defineEmits<{
+    error: [message: string];
+}>();
+
+const page = usePage();
+const user = page.props.auth.user as User;
 
 const form = useForm({
-    name: user.name,
-    username: user.username,
-    email: user.email,
+    name: user.name ?? '',
+    username: user.username ?? '',
+    email: user.email ?? '',
 });
+
+function extractErrorMessage(errors: Record<string, string>): string {
+    const firstError = Object.values(errors)[0];
+    return firstError ?? 'Please check the profile fields and try again.';
+}
+
+function submit() {
+    form.patch(route('profile.update'), {
+        preserveScroll: true,
+        onError: (errors) => {
+            emit('error', extractErrorMessage(errors));
+        },
+    });
+}
 </script>
 
 <template>
@@ -27,22 +47,19 @@ const form = useForm({
             </h2>
 
             <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                Update your account's profile information and email address.
+                Update your account's profile information, username, and email address.
             </p>
         </header>
 
-        <form
-            @submit.prevent="form.patch(route('profile.update'))"
-            class="mt-6 space-y-6"
-        >
+        <form class="mt-6 space-y-6" @submit.prevent="submit">
             <div>
                 <InputLabel for="name" value="Name" />
 
                 <TextInput
                     id="name"
+                    v-model="form.name"
                     type="text"
                     class="mt-1 block w-full"
-                    v-model="form.name"
                     required
                     autofocus
                     autocomplete="name"
@@ -56,11 +73,10 @@ const form = useForm({
 
                 <TextInput
                     id="username"
+                    v-model="form.username"
                     type="text"
                     class="mt-1 block w-full"
-                    v-model="form.username"
                     required
-                    autofocus
                     autocomplete="username"
                 />
 
@@ -72,11 +88,11 @@ const form = useForm({
 
                 <TextInput
                     id="email"
+                    v-model="form.email"
                     type="email"
                     class="mt-1 block w-full"
-                    v-model="form.email"
                     required
-                    autocomplete="username"
+                    autocomplete="email"
                 />
 
                 <InputError class="mt-2" :message="form.errors.email" />
@@ -104,21 +120,9 @@ const form = useForm({
             </div>
 
             <div class="flex items-center gap-4">
-                <PrimaryButton :disabled="form.processing">Save</PrimaryButton>
-
-                <Transition
-                    enter-active-class="transition ease-in-out"
-                    enter-from-class="opacity-0"
-                    leave-active-class="transition ease-in-out"
-                    leave-to-class="opacity-0"
-                >
-                    <p
-                        v-if="form.recentlySuccessful"
-                        class="text-sm text-gray-600 dark:text-gray-400"
-                    >
-                        Saved.
-                    </p>
-                </Transition>
+                <PrimaryButton :disabled="form.processing">
+                    Save
+                </PrimaryButton>
             </div>
         </form>
     </section>

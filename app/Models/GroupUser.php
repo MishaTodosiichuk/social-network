@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class GroupUser extends Model
 {
     public const CREATED_AT = 'created_at';
+
     public const UPDATED_AT = null;
 
     protected function casts(): array

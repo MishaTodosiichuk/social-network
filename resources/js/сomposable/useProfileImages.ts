@@ -1,79 +1,127 @@
-import { computed, ref, type Ref } from "vue";
-import { router, usePage } from "@inertiajs/vue3";
-import { User } from "@/enums/UserType";
-import { extractImageFromChangeEvent } from "@/helpers/file";
+import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
+import { router } from '@inertiajs/vue3';
+import { User } from '@/enums/UserType';
+
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 interface UseProfileImagesOptions {
     user: Ref<User>;
     onBeforeEdit?: () => void;
     onSaved?: () => void;
-    onError?: () => void;
+    onError?: (message: string) => void;
+}
+
+export function useImagePreviewAndValidation(onInvalidFile: (message: string) => void) {
+    const previewUrl = ref<string | null>(null);
+    const selectedFile = ref<File | null>(null);
+
+    function revokeCurrentPreview() {
+        if (previewUrl.value) {
+            URL.revokeObjectURL(previewUrl.value);
+            previewUrl.value = null;
+        }
+    }
+
+    function validateAndSetFile(file: File | undefined): File | null {
+        if (!file) {
+            return null;
+        }
+
+        if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+            onInvalidFile('Unsupported format. Use JPG, PNG, or WebP.');
+            return null;
+        }
+
+        if (file.size > MAX_FILE_SIZE_BYTES) {
+            onInvalidFile('Image size must not exceed 5 MB.');
+            return null;
+        }
+
+        revokeCurrentPreview();
+        selectedFile.value = file;
+        previewUrl.value = URL.createObjectURL(file);
+
+        return file;
+    }
+
+    function resetSelection() {
+        revokeCurrentPreview();
+        selectedFile.value = null;
+    }
+
+    onBeforeUnmount(() => {
+        revokeCurrentPreview();
+    });
+
+    return {
+        previewUrl,
+        selectedFile,
+        validateAndSetFile,
+        resetSelection,
+    };
 }
 
 export function useProfileImages(options: UseProfileImagesOptions) {
-    const { user, onBeforeEdit, onSaved, onError } = options;
-    const page = usePage();
-
-    const coverImageSrc = ref<string | null>(null);
-    const coverFile = ref<File | null>(null);
-
-    const avatarImageSrc = ref<string | null>(null);
-    const avatarFile = ref<File | null>(null);
-
+    const uploadError = ref<string | null>(null);
     const isSaving = ref<boolean>(false);
 
-    const resolvedCoverSrc = computed<string>(() => {
-        return (
-            coverImageSrc.value
-            ?? user.value.cover_url
-            ?? "https://placehold.co/1000x300?text=No+Cover"
-        );
-    });
+    const handleInvalidFile = (message: string) => {
+        uploadError.value = message;
+        options.onError?.(message);
+    };
 
-    const resolvedAvatarSrc = computed<string>(() => {
-        return (
-            avatarImageSrc.value
-            ?? user.value.avatar_url
-            ?? "https://placehold.co/200x200?text=Avatar"
-        );
-    });
+    const cover = useImagePreviewAndValidation(handleInvalidFile);
+    const avatar = useImagePreviewAndValidation(handleInvalidFile);
 
-    const hasUnsavedImages = computed<boolean>(() => {
-        return Boolean(coverFile.value || avatarFile.value);
-    });
+    const hasUnsavedImages = computed<boolean>(
+        () => cover.selectedFile.value !== null || avatar.selectedFile.value !== null,
+    );
 
-    const uploadError = computed<string | null>(() => {
-        const errors = page.props.errors as Record<string, string | undefined>;
-        return errors.cover ?? errors.avatar ?? null;
-    });
+    const resolvedCoverSrc = computed<string>(
+        () => cover.previewUrl.value ?? options.user.value.cover_url ?? '/images/default-cover.jpg',
+    );
 
-    async function onCoverChange(event: Event) {
-        const result = await extractImageFromChangeEvent(event);
-        if (!result) {
+    const resolvedAvatarSrc = computed<string>(
+        () => avatar.previewUrl.value ?? options.user.value.avatar_url ?? '/images/default-avatar.png',
+    );
+
+    function onCoverChange(event: Event) {
+        const input = event.target as HTMLInputElement | null;
+        const file = input?.files?.[0];
+        if (!file) {
             return;
         }
 
-        onBeforeEdit?.();
-        coverFile.value = result.file;
-        coverImageSrc.value = result.previewUrl;
+        uploadError.value = null;
+        options.onBeforeEdit?.();
+        cover.validateAndSetFile(file);
+
+        if (input) {
+            input.value = '';
+        }
     }
 
-    async function onAvatarChange(event: Event) {
-        const result = await extractImageFromChangeEvent(event);
-        if (!result) {
+    function onAvatarChange(event: Event) {
+        const input = event.target as HTMLInputElement | null;
+        const file = input?.files?.[0];
+        if (!file) {
             return;
         }
 
-        onBeforeEdit?.();
-        avatarFile.value = result.file;
-        avatarImageSrc.value = result.previewUrl;
+        uploadError.value = null;
+        options.onBeforeEdit?.();
+        avatar.validateAndSetFile(file);
+
+        if (input) {
+            input.value = '';
+        }
     }
 
     function cancelImageChanges() {
-        coverFile.value = null;
-        coverImageSrc.value = null;
-        avatarFile.value = null;
-        avatarImageSrc.value = null;
+        uploadError.value = null;
+        cover.resetSelection();
+        avatar.resetSelection();
     }
 
     function saveImageChanges() {
@@ -81,27 +129,33 @@ export function useProfileImages(options: UseProfileImagesOptions) {
             return;
         }
 
-        const formData = new FormData();
-
-        if (coverFile.value) {
-            formData.append("cover", coverFile.value);
-        }
-
-        if (avatarFile.value) {
-            formData.append("avatar", avatarFile.value);
-        }
-
         isSaving.value = true;
+        uploadError.value = null;
 
-        router.post(route("profile.update.images"), formData, {
+        const formData = new FormData();
+        if (cover.selectedFile.value) {
+            formData.append('cover', cover.selectedFile.value);
+        }
+        if (avatar.selectedFile.value) {
+            formData.append('avatar', avatar.selectedFile.value);
+        }
+
+        router.post(route('profile.update.images'), formData, {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
-                cancelImageChanges();
-                onSaved?.();
+                cover.resetSelection();
+                avatar.resetSelection();
+                options.onSaved?.();
             },
-            onError: () => {
-                onError?.();
+            onError: (errors) => {
+                const message =
+                    errors.cover ??
+                    errors.avatar ??
+                    Object.values(errors)[0] ??
+                    'Failed to upload profile images.';
+                uploadError.value = message;
+                options.onError?.(message);
             },
             onFinish: () => {
                 isSaving.value = false;
@@ -109,15 +163,22 @@ export function useProfileImages(options: UseProfileImagesOptions) {
         });
     }
 
+    watch(
+        () => options.user.value.id,
+        () => {
+            cancelImageChanges();
+        },
+    );
+
     return {
+        uploadError,
         isSaving,
+        hasUnsavedImages,
         resolvedCoverSrc,
         resolvedAvatarSrc,
-        hasUnsavedImages,
-        uploadError,
         onCoverChange,
         onAvatarChange,
-        cancelImageChanges,
         saveImageChanges,
+        cancelImageChanges,
     };
 }
