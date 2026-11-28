@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import {computed, ref, toRef, watch} from "vue";
+import { computed, ref, toRef } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/vue";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import TabItem from "@/Pages/Profile/Partials/TabItem.vue";
 import Edit from "@/Pages/Profile/Edit.vue";
 import SvgIcon from "@/Components/app/SvgIcon.vue";
-import StatusBanner from "@/Pages/Profile/StatusBanner.vue";
+import HasUnsavedImages from "@/Pages/Profile/HasUnsavedImages.vue";
 import { User } from "@/types/user";
 import { isSameUser } from "@/helpers/auth";
-import {useProfileImages} from "@/сomposable/useProfileImages";
-import {useBannerNotification} from "@/сomposable/useBannerNotification";
-import {FlashBanner} from "@/types/notification";
+import { useProfileImages } from "@/сomposable/useProfileImages";
 
 const props = defineProps<{
     user: User;
@@ -26,63 +24,31 @@ const isOwnProfile = computed<boolean>(() => isSameUser(props.user, authUser.val
 
 const images = useProfileImages({
     user: toRef(props, "user"),
-    onBeforeEdit: () => banner.clearFeedback(),
-    onSaved: () => banner.showSuccessToast("Profile images updated successfully."),
-    onError: () => banner.clearFeedback(),
 });
 
-const uploadErrorRef = computed<string | null>(() => images.uploadError.value);
+function handleCancelImageChanges() {
+    images.cancelImageChanges();
 
-const banner = useBannerNotification({
-    hasUnsaved: images.hasUnsavedImages,
-    error: uploadErrorRef,
-});
+    if (coverInput.value) {
+        coverInput.value.value = "";
+    }
 
-function handleEditSaved(message = "Profile updated successfully.") {
-    banner.showSuccessToast(message);
+    if (avatarInput.value) {
+        avatarInput.value.value = "";
+    }
 }
-
-function handleEditError(message: string) {
-    banner.showErrorToast(message);
-}
-
-watch(
-    () => page.props.flash?.banner as FlashBanner | null | undefined,
-    (flashBanner) => {
-        if (!flashBanner?.message) {
-            return;
-        }
-
-        if (flashBanner.type === 'error') {
-            banner.showErrorToast(flashBanner.message);
-            return;
-        }
-
-        banner.showSuccessToast(flashBanner.message);
-    },
-    { immediate: true }
-);
 </script>
 
 <template>
     <AuthenticatedLayout>
-        <div class="relative h-[calc(100vh-4rem)] overflow-hidden">
-            <section class="pointer-events-none fixed top-18 right-4 z-30 flex w-full max-w-sm justify-end">
-                <StatusBanner
-                    class="pointer-events-auto w-full"
-                    :show="banner.showBanner.value"
-                    :type="banner.bannerType.value"
-                    :with-actions="banner.bannerType.value === 'warning'"
-                    :closable="banner.bannerType.value !== 'warning'"
-                    :saving="images.isSaving.value"
-                    :title="banner.bannerTitle.value"
-                    :message="banner.bannerMessage.value"
-                    @save="images.saveImageChanges"
-                    @cancel="images.cancelImageChanges"
-                    @close="banner.dismissNotification"
-                />
-            </section>
+        <HasUnsavedImages
+            :show="images.hasUnsavedImages.value"
+            :saving="images.isSaving.value"
+            @save="images.saveImageChanges"
+            @cancel="handleCancelImageChanges"
+        />
 
+        <div class="h-[calc(100vh-4rem)] overflow-hidden">
             <section class="max-w-3xl w-full mx-auto h-[calc(100vh-4rem)] overflow-y-auto pb-4">
                 <div class="group relative bg-white">
                     <img
@@ -182,10 +148,7 @@ watch(
                                 Photos content
                             </TabPanel>
                             <TabPanel v-if="isOwnProfile" class="shadow">
-                                <Edit
-                                    @saved="handleEditSaved"
-                                    @error="handleEditError"
-                                />
+                                <Edit />
                             </TabPanel>
                         </TabPanels>
                     </TabGroup>

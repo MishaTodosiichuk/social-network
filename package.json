@@ -37,6 +37,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
-        "@headlessui/vue": "^1.7.23"
+        "@headlessui/vue": "^1.7.23",
+        "dayjs": "^1.11.23"
     }
 }

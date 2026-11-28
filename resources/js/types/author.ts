@@ -1,5 +1,6 @@
 export interface Author {
     id: string;
     name: string;
-    avatar: string;
+    username?: string | null;
+    avatar_url?: string;
 }

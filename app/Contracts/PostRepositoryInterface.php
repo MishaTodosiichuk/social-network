@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Contracts;
+
+use App\Models\Post;
+use App\Models\User;
+use Illuminate\Contracts\Pagination\CursorPaginator;
+
+interface PostRepositoryInterface
+{
+    public function getFeedPosts(int $perPage = 10, ?string $cursor = null): CursorPaginator;
+
+    public function getFeedPostsUntilCursor(string $cursor, int $perPage = 10): CursorPaginator;
+
+    public function createForUser(User $user, array $attributes): Post;
+}

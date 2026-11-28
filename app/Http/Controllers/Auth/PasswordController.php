@@ -27,7 +27,7 @@ class PasswordController extends Controller
             $request->validated('password'),
         );
 
-        return to_route('profile', $updatedUser)->with(
+        return to_route('profile.show', $updatedUser)->with(
             'banner',
             BannerPayload::success(
                 title: 'Password updated',

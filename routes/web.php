@@ -1,20 +1,27 @@
 <?php
 
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\EnsureOwnProfile;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [HomeController::class, 'index'])->middleware(['auth', 'verified'])->name('home');
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/', [HomeController::class, 'index'])->name('home');
 
-Route::middleware('auth')->prefix('profile')->group(function () {
-    Route::get('/{user:username}', [ProfileController::class, 'show'])
-        ->name('profile');
+    Route::prefix('profile')->name('profile.')->group(function () {
+        Route::get('/{user:username}', [ProfileController::class, 'show'])
+            ->name('show');
 
-    Route::middleware(EnsureOwnProfile::class)->group(function () {
-        Route::post('/update-images', [ProfileController::class, 'updateImages'])->name('profile.update.images');
-        Route::patch('/', [ProfileController::class, 'update'])->name('profile.update');
-        Route::delete('/', [ProfileController::class, 'destroy'])->name('profile.destroy');
+        Route::middleware(EnsureOwnProfile::class)->group(function () {
+            Route::post('/update-images', [ProfileController::class, 'updateImages'])->name('update.images');
+            Route::patch('/', [ProfileController::class, 'update'])->name('update');
+            Route::delete('/', [ProfileController::class, 'destroy'])->name('destroy');
+        });
+    });
+
+    Route::prefix('post')->name('post.')->group(function () {
+        Route::post('/', [PostController::class, 'store'])->name('store');
     });
 });
 

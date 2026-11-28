@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import {Head} from '@inertiajs/vue3';
-import GroupList from "@/Components/app/GroupList.vue";
-import FollowingList from "@/Components/app/FollowingList.vue";
-import CreatePost from "@/Components/app/CreatePost.vue";
-import PostList from "@/Components/app/PostList.vue";
-import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import GroupList from '@/Components/app/GroupList.vue';
+import FollowingList from '@/Components/app/FollowingList.vue';
+import CreatePost from '@/Components/app/CreatePost.vue';
+import PostList from '@/Components/app/PostList.vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import {PostFeedPayload} from "@/types/post-feed-payload";
+
+defineProps<{
+    feed: PostFeedPayload;
+}>();
 
 const groups = [
     {
@@ -42,7 +47,7 @@ const groups = [
         image: 'https://placehold.co/200x200',
         title: 'Vue.js Developers',
         description: 'Lorem ipsum dolor sit amet, consectetur adipisicing elit.',
-    }
+    },
 ];
 
 const followers = [
@@ -85,7 +90,7 @@ const followers = [
         id: 8,
         image: 'https://placehold.co/200x200',
         title: 'Kkaby',
-    }
+    },
 ];
 </script>
 
@@ -102,8 +107,8 @@ const followers = [
             </div>
 
             <div class="lg:col-span-6 lg:order-2 flex flex-col min-w-0 min-h-0 lg:h-full">
-                <CreatePost class="shrink-0" />
-                <PostList />
+                <CreatePost class="shrink-0"/>
+                <PostList :feed="feed"/>
             </div>
         </div>
     </AuthenticatedLayout>

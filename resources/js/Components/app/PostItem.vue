@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Disclosure, DisclosureButton } from '@headlessui/vue';
-import { Post } from '@/types/post';
+import {Disclosure, DisclosureButton} from '@headlessui/vue';
+import {Post} from '@/types/post';
 import SvgIcon from '@/Components/app/SvgIcon.vue';
 import ExpandableHeight from "@/Components/app/ExpandableHeight.vue";
+import {formatDate, formatTimeAgo} from "@/helpers/formatter-date";
 
 interface Props {
     post: Post;
@@ -10,20 +11,17 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
     post: () => ({
-        id: 0,
-        author: {
-            id: '0',
-            name: '',
-            avatar: '',
-        },
-        group: {
-            id: 0,
-            image: '',
-            title: '',
-        },
-        attachments: [],
+        id: '',
         body: '',
         created_at: '',
+        author: {
+            id: '',
+            name: '',
+            username: '',
+            avatar_url: '',
+        },
+        group: null,
+        attachments: [],
     }),
 });
 
@@ -38,7 +36,7 @@ function isImage(mime: string): boolean {
             <a href="#" @click.prevent>
                 <img
                     class="w-[40px] h-[40px] rounded-full border-2 object-cover hover:border-blue-500 transition-all"
-                    :src="post.author.avatar"
+                    :src="post.author.avatar_url"
                     :alt="post.author.name"
                 >
             </a>
@@ -54,19 +52,28 @@ function isImage(mime: string): boolean {
                         </a>
                     </template>
                 </h4>
-                <small class="text-gray-400">{{ post.created_at }}</small>
+                <small
+                    class="text-gray-400"
+                    :title="formatDate(post.created_at)"
+                >
+                    {{ formatTimeAgo(post.created_at) }}
+                </small>
             </div>
         </header>
 
         <section class="mb-3">
-            <div v-if="post.body.length <= 200" v-html="post.body" />
+            <p v-if="post.body.length <= 200" class="whitespace-pre-line">
+                {{ post.body }}
+            </p>
 
             <Disclosure v-else v-slot="{ open }">
                 <ExpandableHeight
                     :expanded="open"
                     :collapsed-height="96"
                 >
-                    <div v-html="post.body" />
+                    <p class="whitespace-pre-line">
+                        {{ post.body }}
+                    </p>
                 </ExpandableHeight>
 
                 <div class="flex justify-end mt-1">
@@ -87,7 +94,7 @@ function isImage(mime: string): boolean {
             <div
                 v-for="attachment in post.attachments"
                 :key="attachment.id"
-                class="aspect-square bg-blue-100 flex flex-col items-center justify-center text-gray-300 relative group overflow-hidden rounded"
+                class="aspect-square bg-blue-100 flex flex-col items-center justify-center text-gray-600 relative group overflow-hidden rounded"
             >
                 <button
                     type="button"
@@ -123,14 +130,16 @@ function isImage(mime: string): boolean {
             <button
                 type="button"
                 class="flex flex-1 items-center justify-center py-2 px-4 gap-1 bg-gray-100 hover:bg-gray-200 rounded-lg transition-all cursor-pointer"
+                aria-label="Like"
             >
-                <SvgIcon name="like" :size="1.5" />
+                <SvgIcon name="like" :size="1.5"/>
             </button>
             <button
                 type="button"
                 class="flex flex-1 items-center justify-center py-2 px-4 gap-1 bg-gray-100 hover:bg-gray-200 rounded-lg transition-all cursor-pointer"
+                aria-label="Comment"
             >
-                <SvgIcon name="comment" :size="1.5" />
+                <SvgIcon name="comment" :size="1.5"/>
             </button>
         </footer>
     </article>

@@ -3,10 +3,10 @@ import {Author} from "@/types/author";
 import {Attachment} from "@/types/attachment";
 
 export interface Post {
-    id: number | string;
-    author: Author;
-    group: Group | null;
-    attachments: Attachment[];
+    id: string;
     body: string;
     created_at: string;
+    author: Author;
+    group?: Group | null;
+    attachments?: Attachment[] | null;
 }

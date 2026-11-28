@@ -74,7 +74,7 @@ class ProfileController extends Controller
             $request->validated(),
         );
 
-        return to_route('profile', $updatedUser)->with(
+        return to_route('profile.show', $updatedUser)->with(
             'banner',
             BannerPayload::success(
                 title: 'Profile saved',

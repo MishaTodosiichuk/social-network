@@ -1,15 +1,51 @@
 <script setup lang="ts">
-import {ref} from 'vue';
+import {ref, watch} from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
 import {Link, usePage} from '@inertiajs/vue3';
+import StatusBanner, {BannerType} from "@/Pages/Profile/StatusBanner.vue";
+import {FlashBanner} from "@/types/notification";
 
 const showingNavigationDropdown = ref(false);
 
-const user = usePage().props.auth.user;
+const page = usePage();
+
+const user = page.props.auth.user;
+
+const flashVisible = ref(false);
+const flashType = ref<BannerType>('info');
+const flashTitle = ref<string | null>(null);
+const flashMessage = ref('');
+
+function mapFlashType(type?: string): BannerType {
+    if (type === 'error' || type === 'success' || type === 'warning' || type === 'info') {
+        return type;
+    }
+
+    return 'info';
+}
+
+watch(
+    () => page.props.flash?.banner as (FlashBanner & { title?: string | null }) | null | undefined,
+    (banner) => {
+        if (!banner?.message) {
+            return;
+        }
+
+        flashType.value = mapFlashType(banner.type);
+        flashTitle.value = banner.title ?? null;
+        flashMessage.value = banner.message;
+        flashVisible.value = true;
+    },
+    { immediate: true },
+);
+
+function closeFlashBanner() {
+    flashVisible.value = false;
+}
 </script>
 
 <template>
@@ -73,7 +109,7 @@ const user = usePage().props.auth.user;
 
                                 <template #content>
                                     <DropdownLink
-                                        :href="route('profile', {username: user.username})"
+                                        :href="route('profile.show', {username: user.username})"
                                     >
                                         Profile
                                     </DropdownLink>
@@ -165,7 +201,7 @@ const user = usePage().props.auth.user;
                     </div>
 
                     <div class="mt-3 space-y-1">
-                        <ResponsiveNavLink :href="route('profile', {username: user.username})">
+                        <ResponsiveNavLink :href="route('profile.show', {username: user.username})">
                             Profile
                         </ResponsiveNavLink>
                         <ResponsiveNavLink
@@ -191,7 +227,18 @@ const user = usePage().props.auth.user;
         </header>
 
         <!-- Page Content -->
-        <main class="flex-1 overflow-hidden">
+        <main class="flex-1 overflow-hidden relative">
+            <section class="pointer-events-none fixed top-20 right-4 z-30 flex w-full max-w-sm justify-end">
+                <StatusBanner
+                    class="pointer-events-auto w-full"
+                    :show="flashVisible"
+                    :type="flashType"
+                    :title="flashTitle"
+                    :message="flashMessage"
+                    @close="closeFlashBanner"
+                />
+            </section>
+
             <slot/>
         </main>
     </div>
