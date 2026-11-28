@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Repositories\UserProfileRepository;
 
-use App\Contracts\UserProfileRepositoryInterface;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Throwable;

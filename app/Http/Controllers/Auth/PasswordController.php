@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Contracts\PasswordUpdateServiceInterface;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PasswordUpdateRequest;
-use App\Models\User;
+use App\Services\Profile\PasswordUpdateService\PasswordUpdateServiceInterface;
 use App\Support\BannerPayload;
 use Illuminate\Http\RedirectResponse;
 

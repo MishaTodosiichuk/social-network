@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Services\Profile;
+namespace App\Services\Profile\ProfileUpdateService;
 
-use App\Contracts\ProfileUpdateServiceInterface;
-use App\Contracts\UserProfileRepositoryInterface;
 use App\Models\User;
+use App\Repositories\UserProfileRepository\UserProfileRepositoryInterface;
 use RuntimeException;
 use Throwable;
 

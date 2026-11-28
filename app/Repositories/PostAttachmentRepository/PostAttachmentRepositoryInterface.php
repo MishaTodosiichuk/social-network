@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Contracts;
+namespace App\Repositories\PostAttachmentRepository;
 
 use App\Models\Post;
 use App\Models\PostAttachment;

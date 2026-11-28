@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Contracts\ProfileImageInterface;
-use App\Contracts\ProfileUpdateServiceInterface;
 use App\Data\UserData;
 use App\Http\Requests\ProfileImagesUpdateRequest;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\User;
+use App\Services\Profile\ProfileImageService\ProfileImageServiceInterface;
+use App\Services\Profile\ProfileUpdateService\ProfileUpdateServiceInterface;
 use App\Support\BannerPayload;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +20,7 @@ use Inertia\Response;
 class ProfileController extends Controller
 {
     public function __construct(
-        private readonly ProfileImageInterface $profileImageService,
+        private readonly ProfileImageServiceInterface  $profileImageService,
         private readonly ProfileUpdateServiceInterface $profileUpdateService,
     ) {}
 

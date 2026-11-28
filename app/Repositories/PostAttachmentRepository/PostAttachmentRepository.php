@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Repositories\PostAttachmentRepository;
 
-use App\Contracts\PostAttachmentRepositoryInterface;
 use App\Models\Post;
 use App\Models\PostAttachment;
 

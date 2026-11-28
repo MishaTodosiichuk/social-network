@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Services\Post;
+namespace App\Services\Post\PostAttachmentService;
 
-use App\Contracts\PostAttachmentRepositoryInterface;
-use App\Contracts\PostAttachmentServiceInterface;
 use App\Models\Post;
+use App\Repositories\PostAttachmentRepository\PostAttachmentRepositoryInterface;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;

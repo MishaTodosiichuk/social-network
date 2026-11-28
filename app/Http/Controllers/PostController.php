@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Contracts\CreatePostProxyInterface;
 use App\Http\Requests\Post\StoreRequest;
 use App\Http\Requests\Post\UpdateRequest;
 use App\Models\Post;
+use App\Proxy\Post\CreatePostProxy\CreatePostProxyInterface;
 use App\Support\BannerPayload;
 use Illuminate\Http\RedirectResponse;
 

@@ -2,28 +2,28 @@
 
 namespace App\Providers;
 
-use App\Contracts\CreatePostProxyInterface;
-use App\Contracts\GroupRepositoryInterface;
-use App\Contracts\PasswordUpdateServiceInterface;
-use App\Contracts\PostAttachmentRepositoryInterface;
-use App\Contracts\PostAttachmentServiceInterface;
-use App\Contracts\PostRepositoryInterface;
-use App\Contracts\PostServiceInterface;
-use App\Contracts\ProfileImageInterface;
-use App\Contracts\ProfileUpdateServiceInterface;
-use App\Contracts\UserPasswordRepositoryInterface;
-use App\Contracts\UserProfileRepositoryInterface;
-use App\Proxy\Post\CreatePostProxy;
-use App\Repositories\GroupRepository;
-use App\Repositories\PostAttachmentRepository;
-use App\Repositories\PostRepository;
-use App\Repositories\UserPasswordRepository;
-use App\Repositories\UserProfileRepository;
-use App\Services\Post\PostAttachmentService;
-use App\Services\Post\PostService;
-use App\Services\Profile\PasswordUpdateService;
-use App\Services\Profile\ProfileImageService;
-use App\Services\Profile\ProfileUpdateService;
+use App\Proxy\Post\CreatePostProxy\CreatePostProxy;
+use App\Proxy\Post\CreatePostProxy\CreatePostProxyInterface;
+use App\Repositories\GroupRepository\GroupRepository;
+use App\Repositories\GroupRepository\GroupRepositoryInterface;
+use App\Repositories\PostAttachmentRepository\PostAttachmentRepository;
+use App\Repositories\PostAttachmentRepository\PostAttachmentRepositoryInterface;
+use App\Repositories\PostRepository\PostRepository;
+use App\Repositories\PostRepository\PostRepositoryInterface;
+use App\Repositories\UserPasswordRepository\UserPasswordRepository;
+use App\Repositories\UserPasswordRepository\UserPasswordRepositoryInterface;
+use App\Repositories\UserProfileRepository\UserProfileRepository;
+use App\Repositories\UserProfileRepository\UserProfileRepositoryInterface;
+use App\Services\Post\PostAttachmentService\PostAttachmentService;
+use App\Services\Post\PostAttachmentService\PostAttachmentServiceInterface;
+use App\Services\Post\PostService\PostService;
+use App\Services\Post\PostService\PostServiceInterface;
+use App\Services\Profile\PasswordUpdateService\PasswordUpdateService;
+use App\Services\Profile\PasswordUpdateService\PasswordUpdateServiceInterface;
+use App\Services\Profile\ProfileImageService\ProfileImageServiceInterface;
+use App\Services\Profile\ProfileImageService\ProfileImageService;
+use App\Services\Profile\ProfileUpdateService\ProfileUpdateService;
+use App\Services\Profile\ProfileUpdateService\ProfileUpdateServiceInterface;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
@@ -34,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(ProfileImageInterface::class, ProfileImageService::class);
+        $this->app->bind(ProfileImageServiceInterface::class, ProfileImageService::class);
         $this->app->bind(UserProfileRepositoryInterface::class, UserProfileRepository::class);
         $this->app->bind(ProfileUpdateServiceInterface::class, ProfileUpdateService::class);
         $this->app->bind(UserPasswordRepositoryInterface::class, UserPasswordRepository::class);

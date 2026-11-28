@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Contracts;
+namespace App\Services\Profile\ProfileUpdateService;
 
 use App\Models\User;
 

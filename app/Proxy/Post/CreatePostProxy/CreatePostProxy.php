@@ -1,12 +1,11 @@
 <?php
 
-namespace App\Proxy\Post;
+namespace App\Proxy\Post\CreatePostProxy;
 
-use App\Contracts\CreatePostProxyInterface;
-use App\Contracts\PostAttachmentServiceInterface;
-use App\Contracts\PostServiceInterface;
 use App\Data\PostData;
 use App\Models\User;
+use App\Services\Post\PostAttachmentService\PostAttachmentServiceInterface;
+use App\Services\Post\PostService\PostServiceInterface;
 use Illuminate\Support\Facades\DB;
 
 final readonly class CreatePostProxy implements CreatePostProxyInterface

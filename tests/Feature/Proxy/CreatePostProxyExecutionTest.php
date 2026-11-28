@@ -1,10 +1,10 @@
 <?php
 
-use App\Contracts\CreatePostProxyInterface;
 use App\Data\PostData;
 use App\Models\Group;
 use App\Models\Post;
 use App\Models\User;
+use App\Proxy\Post\CreatePostProxy\CreatePostProxyInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;

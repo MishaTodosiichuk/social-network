@@ -1,14 +1,13 @@
 <?php
 
-namespace App\Services\Profile;
+namespace App\Services\Profile\ProfileImageService;
 
-use App\Contracts\ProfileImageInterface;
 use App\Models\User;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
-class ProfileImageService implements ProfileImageInterface
+class ProfileImageService implements ProfileImageServiceInterface
 {
     private const IMAGE_FOLDERS = [
         'cover' => 'covers',

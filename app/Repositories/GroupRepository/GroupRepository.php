@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Repositories\GroupRepository;
 
-use App\Contracts\GroupRepositoryInterface;
 use App\Models\Group;
 
 class GroupRepository implements GroupRepositoryInterface

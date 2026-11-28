@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Contracts;
+namespace App\Services\Profile\ProfileImageService;
 
 use App\Models\User;
 
-interface ProfileImageInterface
+interface ProfileImageServiceInterface
 {
     public function updateImages(User $user, array $files): void;
 }

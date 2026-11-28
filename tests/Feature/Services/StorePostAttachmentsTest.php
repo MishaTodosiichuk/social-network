@@ -1,10 +1,10 @@
 <?php
 
-use App\Contracts\PostAttachmentRepositoryInterface;
-use App\Contracts\PostAttachmentServiceInterface;
 use App\Models\Post;
 use App\Models\PostAttachment;
 use App\Models\User;
+use App\Repositories\PostAttachmentRepository\PostAttachmentRepositoryInterface;
+use App\Services\Post\PostAttachmentService\PostAttachmentServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;

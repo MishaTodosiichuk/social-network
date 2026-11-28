@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Services\Profile;
+namespace App\Services\Profile\PasswordUpdateService;
 
-use App\Contracts\PasswordUpdateServiceInterface;
-use App\Contracts\UserPasswordRepositoryInterface;
 use App\Models\User;
+use App\Repositories\UserPasswordRepository\UserPasswordRepositoryInterface;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 use Throwable;

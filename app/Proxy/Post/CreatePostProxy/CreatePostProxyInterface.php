@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Contracts;
+namespace App\Proxy\Post\CreatePostProxy;
 
 use App\Data\PostData;
 use App\Models\User;

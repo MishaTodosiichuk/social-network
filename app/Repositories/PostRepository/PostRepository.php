@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Repositories\PostRepository;
 
-use App\Contracts\PostRepositoryInterface;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\CursorPaginator;

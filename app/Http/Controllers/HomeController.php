@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Contracts\PostServiceInterface;
+use App\Services\Post\PostService\PostServiceInterface;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 

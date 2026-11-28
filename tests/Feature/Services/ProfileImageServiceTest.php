@@ -1,13 +1,13 @@
 <?php
 
-use App\Contracts\ProfileImageInterface;
 use App\Models\User;
+use App\Services\Profile\ProfileImageService\ProfileImageServiceInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     Storage::fake('public');
-    $this->profileImages = app(ProfileImageInterface::class);
+    $this->profileImages = app(ProfileImageServiceInterface::class);
 });
 
 test('зберігає обкладинку та аватар у папках uuid користувача й оновлює шляхи', function () {

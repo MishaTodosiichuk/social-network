@@ -1,9 +1,9 @@
 <?php
 
-use App\Contracts\PostServiceInterface;
 use App\Models\Group;
 use App\Models\Post;
 use App\Models\User;
+use App\Services\Post\PostService\PostServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);

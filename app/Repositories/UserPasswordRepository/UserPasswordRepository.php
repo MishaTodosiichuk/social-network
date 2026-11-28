@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Repositories\UserPasswordRepository;
 
-use App\Contracts\UserPasswordRepositoryInterface;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Throwable;

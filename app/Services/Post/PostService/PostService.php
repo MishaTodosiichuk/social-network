@@ -1,13 +1,12 @@
 <?php
 
-namespace App\Services\Post;
+namespace App\Services\Post\PostService;
 
-use App\Contracts\GroupRepositoryInterface;
-use App\Contracts\PostRepositoryInterface;
-use App\Contracts\PostServiceInterface;
 use App\Data\PostData;
 use App\Models\Post;
 use App\Models\User;
+use App\Repositories\GroupRepository\GroupRepositoryInterface;
+use App\Repositories\PostRepository\PostRepositoryInterface;
 
 class PostService implements PostServiceInterface
 {

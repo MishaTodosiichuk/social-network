@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Contracts;
+namespace App\Services\Post\PostService;
 
 use App\Models\Post;
 use App\Models\User;
