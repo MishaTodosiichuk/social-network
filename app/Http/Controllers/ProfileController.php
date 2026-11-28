@@ -20,7 +20,7 @@ use Inertia\Response;
 class ProfileController extends Controller
 {
     public function __construct(
-        private readonly ProfileImageServiceInterface  $profileImageService,
+        private readonly ProfileImageServiceInterface $profileImageService,
         private readonly ProfileUpdateServiceInterface $profileUpdateService,
     ) {}
 
