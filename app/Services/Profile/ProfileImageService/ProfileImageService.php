@@ -2,56 +2,67 @@
 
 namespace App\Services\Profile\ProfileImageService;
 
+use App\Enums\ImageFoldersEnum;
 use App\Models\User;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
-class ProfileImageService implements ProfileImageServiceInterface
+readonly class ProfileImageService implements ProfileImageServiceInterface
 {
-    private const IMAGE_FOLDERS = [
-        'cover' => 'covers',
-        'avatar' => 'avatars',
-    ];
-
     public function __construct(
-        private readonly string $diskName = 'public',
+        private string $diskName = 'public',
     ) {}
 
+    /**
+     * @throws Throwable
+     */
     public function updateImages(User $user, array $files): void
     {
         $disk = $this->disk();
 
         $updates = [];
+        $storedPaths = [];
         $oldPathsToDelete = [];
 
-        foreach (self::IMAGE_FOLDERS as $type => $folder) {
-            $file = $files[$type] ?? null;
+        foreach (ImageFoldersEnum::cases() as $imageFolder) {
+            $key = $imageFolder->value;
+            $file = $files[$key] ?? null;
 
             if (! $file instanceof UploadedFile) {
                 continue;
             }
 
-            $newPath = $file->store($this->directoryFor($user, $folder), $this->diskName);
+            $newPath = $file->store($this->directoryFor($user, $imageFolder->value), $this->diskName);
 
             if ($newPath === false) {
                 continue;
             }
 
-            $oldPath = $user->getProfileImagePath($type);
+            $storedPaths[] = $newPath;
 
-            if ($oldPath !== null) {
+            $oldPath = $user->getProfileImagePath($key);
+
+            if (is_string($oldPath) && $oldPath !== '') {
                 $oldPathsToDelete[] = $oldPath;
             }
 
-            $updates[$type] = $newPath;
+            $updates[$key] = $newPath;
         }
 
         if ($updates === []) {
             return;
         }
 
-        $user->updateProfileImagePaths($updates);
+        try {
+            $user->updateProfileImagePaths($updates);
+        } catch (Throwable $exception) {
+            $this->deletePaths($disk, $storedPaths);
+
+            throw $exception;
+        }
+
         $this->deletePaths($disk, $oldPathsToDelete);
     }
 

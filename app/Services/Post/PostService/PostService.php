@@ -3,34 +3,41 @@
 namespace App\Services\Post\PostService;
 
 use App\Data\PostData;
+use App\Data\PostReactionData;
+use App\Enums\ReactionTypeEnum;
 use App\Models\Post;
+use App\Models\PostReaction;
 use App\Models\User;
 use App\Repositories\GroupRepository\GroupRepositoryInterface;
 use App\Repositories\PostRepository\PostRepositoryInterface;
 use App\Support\RichTextSanitizer;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Pagination\CursorPaginator;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
-class PostService implements PostServiceInterface
+readonly class PostService implements PostServiceInterface
 {
     public function __construct(
-        private readonly PostRepositoryInterface $postRepository,
-        private readonly GroupRepositoryInterface $groupRepository,
-        private readonly RichTextSanitizer $richTextSanitizer,
+        private PostRepositoryInterface $postRepository,
+        private GroupRepositoryInterface $groupRepository,
+        private RichTextSanitizer $richTextSanitizer,
     ) {}
 
-    public function getFeedPosts(int $perPage = 10, ?string $cursor = null): array
+    public function getFeedPosts(int $userID, ?string $cursor = null, int $perPage = 10): array
     {
         $paginator = $this->postRepository->getFeedPosts($perPage, $cursor);
 
-        return $this->formatPaginator($paginator);
+        return $this->formatPaginator($paginator, $userID);
     }
 
-    public function getFeedUntilCursor(string $cursor, int $perPage = 10): array
+    public function getFeedUntilCursor(int $userID, string $cursor, int $perPage = 10): array
     {
         $paginator = $this->postRepository->getFeedPostsUntilCursor($cursor, $perPage);
 
-        return $this->formatPaginator($paginator);
+        return $this->formatPaginator($paginator, $userID);
     }
 
     public function create(User $user, array $data): Post
@@ -59,6 +66,9 @@ class PostService implements PostServiceInterface
         return $this->postRepository->update($post, $attributes);
     }
 
+    /**
+     * @throws Throwable
+     */
     public function delete(User $user, Post $post): void
     {
         $this->ensurePostOwner($user, $post);
@@ -70,6 +80,46 @@ class PostService implements PostServiceInterface
         });
     }
 
+    /**
+     * @throws Throwable
+     */
+    public function toggleReaction(User $user, Post $post, ReactionTypeEnum|string $type): array
+    {
+        $reactionType = $type instanceof ReactionTypeEnum
+            ? $type
+            : ReactionTypeEnum::from($type);
+
+        $userId = (int) $user->getAuthIdentifier();
+
+        $groupedReactions = DB::transaction(function () use ($userId, $post, $reactionType): Collection {
+            $existing = $this->postRepository->findUserReactionOfType($post, $userId, $reactionType);
+
+            if ($existing !== null) {
+                $this->postRepository->deleteReaction($existing);
+            } else {
+                $this->postRepository->createReaction($post, $userId, $reactionType);
+            }
+
+            return $this->postRepository->getGroupedReactions($post);
+        });
+
+        return collect(ReactionTypeEnum::cases())
+            ->map(static function (ReactionTypeEnum $enumCase) use ($groupedReactions, $userId): array {
+                $items = $groupedReactions->get($enumCase->value, collect());
+                $hasUserReaction = $items->contains(
+                    static fn (PostReaction $reaction): bool => (int) $reaction->user_id === $userId,
+                );
+
+                return PostReactionData::fromTypeAndCount(
+                    type: $enumCase,
+                    count: $items->count(),
+                    reactedByCurrentUser: $hasUserReaction,
+                )->toArray();
+            })
+            ->values()
+            ->all();
+    }
+
     private function ensurePostOwner(User $user, Post $post): void
     {
         if ((int) $post->user_id !== (int) $user->getAuthIdentifier()) {
@@ -77,16 +127,18 @@ class PostService implements PostServiceInterface
         }
     }
 
-    private function formatPaginator($paginator): array
+    private function formatPaginator(Paginator|CursorPaginator $paginator, ?int $currentUserId = null): array
     {
         $items = $paginator->getCollection()
-            ->map(fn ($post) => PostData::fromModel($post)->toArray())
+            ->map(static fn (Post $post): array => PostData::fromModel($post, $currentUserId)->toArray())
             ->values()
             ->all();
 
         return [
             'items' => $items,
-            'next_cursor' => $paginator->nextCursor()?->encode(),
+            'next_cursor' => method_exists($paginator, 'nextCursor')
+                ? $paginator->nextCursor()?->encode()
+                : null,
             'has_more' => $paginator->hasMorePages(),
         ];
     }

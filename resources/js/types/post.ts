@@ -1,6 +1,7 @@
-import {Group} from "@/types/group";
-import {Author} from "@/types/author";
-import {Attachment} from "@/types/attachment";
+import { Group } from "@/types/group";
+import { Author } from "@/types/author";
+import { Attachment } from "@/types/attachment";
+import { ReactionType } from "@/types/reaction";
 
 export interface Post {
     id: string;
@@ -9,6 +10,7 @@ export interface Post {
     author: Author;
     group?: Group | null;
     attachments?: Attachment[] | null;
+    reactions?: PostReaction[] | null;
 }
 
 export interface CreatePostFormData {
@@ -21,7 +23,12 @@ export interface InertiaFormLike<TForm extends Record<string, any>> {
     post: (url: string, options?: Record<string, any>) => void;
 }
 
-
 export interface UpdatePostPayload {
     body: string;
+}
+
+export interface PostReaction {
+    type: ReactionType;
+    count: number;
+    reacted_by_current_user: boolean;
 }

@@ -2,10 +2,13 @@
 
 namespace App\Repositories\PostRepository;
 
+use App\Enums\ReactionTypeEnum;
 use App\Models\Post;
+use App\Models\PostReaction;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Pagination\Cursor;
+use Illuminate\Support\Collection;
 
 class PostRepository implements PostRepositoryInterface
 {
@@ -19,13 +22,13 @@ class PostRepository implements PostRepositoryInterface
         $decodedCursor = Cursor::fromEncoded($cursor);
 
         if (! $decodedCursor) {
-            return $this->getFeedPosts($perPage, null);
+            return $this->getFeedPosts($perPage);
         }
 
         $cursorId = $decodedCursor->parameter('id');
 
         if (! is_numeric($cursorId)) {
-            return $this->getFeedPosts($perPage, null);
+            return $this->getFeedPosts($perPage);
         }
 
         $countBeforeCursor = Post::query()
@@ -64,14 +67,57 @@ class PostRepository implements PostRepositoryInterface
         $post->delete();
     }
 
+    public function findUserReactionOfType(Post $post, int $userId, ReactionTypeEnum|string $type): ?PostReaction
+    {
+        $typeValue = $type instanceof ReactionTypeEnum ? $type->value : $type;
+
+        return PostReaction::query()
+            ->where('user_id', $userId)
+            ->where('post_id', $post->id)
+            ->where('type', $typeValue)
+            ->first();
+    }
+
+    public function createReaction(Post $post, int $userId, ReactionTypeEnum|string $type): PostReaction
+    {
+        $typeValue = $type instanceof ReactionTypeEnum ? $type->value : $type;
+
+        return PostReaction::query()->create([
+            'post_id' => $post->id,
+            'user_id' => $userId,
+            'type' => $typeValue,
+        ]);
+    }
+
+    public function deleteReaction(PostReaction $reaction): void
+    {
+        $reaction->delete();
+    }
+
+    /**
+     * @return Collection<string, Collection<int, PostReaction>>
+     */
+    public function getGroupedReactions(Post $post): Collection
+    {
+        return PostReaction::query()
+            ->where('post_id', $post->id)
+            ->get()
+            ->groupBy(static function (PostReaction $reaction): string {
+                if ($reaction->type instanceof ReactionTypeEnum) {
+                    return $reaction->type->value;
+                }
+
+                return is_string($reaction->type) ? $reaction->type : '';
+            });
+    }
+
     private function paginateFeed(int $perPage, ?string $cursor): CursorPaginator
     {
         return Post::query()
-            ->with('user', 'attachments')
+            ->with('user', 'attachments', 'reactions')
             ->latest('id')
             ->cursorPaginate(
                 perPage: $perPage,
-                cursorName: 'cursor',
                 cursor: $cursor,
             );
     }

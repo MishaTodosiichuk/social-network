@@ -8,10 +8,10 @@ use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 use Throwable;
 
-class PasswordUpdateService implements PasswordUpdateServiceInterface
+readonly class PasswordUpdateService implements PasswordUpdateServiceInterface
 {
     public function __construct(
-        private readonly UserPasswordRepositoryInterface $userPasswordRepository,
+        private UserPasswordRepositoryInterface $userPasswordRepository,
     ) {}
 
     public function update(User $user, string $plainPassword): User

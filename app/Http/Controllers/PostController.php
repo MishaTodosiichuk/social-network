@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Post\PostReactionRequest;
 use App\Http\Requests\Post\StoreRequest;
 use App\Http\Requests\Post\UpdateRequest;
 use App\Models\Post;
@@ -9,9 +10,9 @@ use App\Proxy\Post\CreatePostProxy\CreatePostProxyInterface;
 use App\Proxy\Post\UpdatePostProxy\UpdatePostProxyInterface;
 use App\Services\Post\PostService\PostServiceInterface;
 use App\Support\BannerPayload;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class PostController extends Controller
 {
@@ -87,5 +88,18 @@ class PostController extends Controller
                     message: 'Post deleted successfully.',
                 )->toArray(),
             );
+    }
+
+    public function reaction(PostReactionRequest $request, Post $post): JsonResponse
+    {
+        $reactions = $this->postService->toggleReaction(
+            $request->user(),
+            $post,
+            (string) $request->validated('type'),
+        );
+
+        return response()->json([
+            'reactions' => $reactions,
+        ]);
     }
 }

@@ -8,14 +8,18 @@ use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
-class PostAttachmentService implements PostAttachmentServiceInterface
+readonly class PostAttachmentService implements PostAttachmentServiceInterface
 {
     public function __construct(
-        private readonly PostAttachmentRepositoryInterface $attachmentRepository,
-        private readonly string $diskName = 'public',
+        private PostAttachmentRepositoryInterface $attachmentRepository,
+        private string $diskName = 'public',
     ) {}
 
+    /**
+     * @throws Throwable
+     */
     public function storeForPost(Post $post, array $files): void
     {
         $uploadedFiles = array_values(array_filter(
@@ -55,7 +59,7 @@ class PostAttachmentService implements PostAttachmentServiceInterface
                     ]);
                 }
             });
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->deletePaths($disk, $storedPaths);
 
             throw $e;
@@ -92,9 +96,6 @@ class PostAttachmentService implements PostAttachmentServiceInterface
         return "posts/{$post->uuid}/attachments";
     }
 
-    /**
-     * @param  list<string>  $paths
-     */
     private function deletePaths(Filesystem $disk, array $paths): void
     {
         foreach ($paths as $path) {

@@ -11,9 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['user_id', 'group_id', 'role', 'status', 'token', 'token_expire_date', 'token_used_at'])]
 class GroupUser extends Model
 {
-    public const CREATED_AT = 'created_at';
+    public const string CREATED_AT = 'created_at';
 
-    public const UPDATED_AT = null;
+    public const null UPDATED_AT = null;
 
     protected function casts(): array
     {

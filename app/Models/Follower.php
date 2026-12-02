@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['user_id', 'follower_id'])]
 class Follower extends Model
 {
-    public const CREATED_AT = 'created_at';
+    public const string CREATED_AT = 'created_at';
 
-    public const UPDATED_AT = null;
+    public const null UPDATED_AT = null;
 
     protected function casts(): array
     {

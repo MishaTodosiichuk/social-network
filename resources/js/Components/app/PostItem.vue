@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { Disclosure, DisclosureButton } from "@headlessui/vue";
-import { Post } from "@/types/post";
+import { Post, PostReaction } from "@/types/post";
 import SvgIcon from "@/Components/app/SvgIcon.vue";
 import ExpandableHeight from "@/Components/app/ExpandableHeight.vue";
 import PostAuthorSection from "@/Components/app/PostAuthorSection.vue";
 import ImageLightboxModal from "@/Components/app/ImageLightboxModal.vue";
 import { downloadFile } from "@/helpers/download";
-
-type AttachmentItem = NonNullable<Post["attachments"]>[number];
+import { Attachment } from "@/types/attachment";
+import PostReactions from "@/Components/app/PostReactions.vue";
 
 const MAX_VISIBLE_IMAGES = 2;
 
@@ -29,12 +29,14 @@ const props = withDefaults(defineProps<Props>(), {
         },
         group: null,
         attachments: [],
+        reactions: [],
     }),
 });
 
 const emit = defineEmits<{
     edit: [post: Post];
     delete: [post: Post];
+    reactionsUpdated: [payload: { postId: string | number; reactions: PostReaction[] }];
 }>();
 
 const downloadingKey = ref<string | null>(null);
@@ -68,7 +70,7 @@ const remainingImagesCount = computed(() =>
 const initialImages = computed(() => imageAttachments.value.slice(0, MAX_VISIBLE_IMAGES));
 const extraImages = computed(() => imageAttachments.value.slice(MAX_VISIBLE_IMAGES));
 
-function getAttachmentKey(attachment: AttachmentItem, index: number): string {
+function getAttachmentKey(attachment: Attachment, index: number): string {
     return attachment.id ? String(attachment.id) : `${attachment.name ?? "file"}-${index}`;
 }
 
@@ -91,7 +93,7 @@ function handleImageCardClick(index: number): void {
     openLightbox(index);
 }
 
-async function handleDownload(attachment: AttachmentItem, index: number): Promise<void> {
+async function handleDownload(attachment: Attachment, index: number): Promise<void> {
     if (!attachment?.url) {
         return;
     }
@@ -110,6 +112,13 @@ async function handleDownload(attachment: AttachmentItem, index: number): Promis
         }
     }
 }
+
+function handleReactionsUpdated(updatedReactions: PostReaction[]): void {
+    emit("reactionsUpdated", {
+        postId: props.post.id,
+        reactions: updatedReactions,
+    });
+}
 </script>
 
 <template>
@@ -123,9 +132,9 @@ async function handleDownload(attachment: AttachmentItem, index: number): Promis
 
         <section class="mb-3">
             <div
-                v-if="post.body.length <= 200"
+                v-if="(post.body ?? '').length <= 200"
                 class="ck-content-output"
-                v-html="post.body"
+                v-html="post.body ?? ''"
             />
 
             <Disclosure v-else v-slot="{ open }">
@@ -135,7 +144,7 @@ async function handleDownload(attachment: AttachmentItem, index: number): Promis
                 >
                     <div
                         class="ck-content-output"
-                        v-html="post.body"
+                        v-html="post.body ?? ''"
                     />
                 </ExpandableHeight>
 
@@ -169,7 +178,7 @@ async function handleDownload(attachment: AttachmentItem, index: number): Promis
                         <img
                             v-if="attachment.url"
                             :src="attachment.url"
-                            :alt="attachment.name"
+                            :alt="attachment.name ?? 'Image'"
                             class="h-full w-full object-cover"
                         >
                         <div
@@ -221,7 +230,7 @@ async function handleDownload(attachment: AttachmentItem, index: number): Promis
                             <img
                                 v-if="attachment.url"
                                 :src="attachment.url"
-                                :alt="attachment.name"
+                                :alt="attachment.name ?? 'Image'"
                                 class="h-full w-full object-cover"
                             >
                             <div
@@ -292,17 +301,16 @@ async function handleDownload(attachment: AttachmentItem, index: number): Promis
             </div>
         </section>
 
-        <footer class="flex gap-2">
+        <footer class="flex items-center gap-2">
+            <PostReactions
+                :post-id="post.id"
+                :reactions="post.reactions ?? []"
+                @updated="handleReactionsUpdated"
+            />
+
             <button
                 type="button"
-                class="flex flex-1 items-center justify-center py-2 px-4 gap-1 bg-gray-100 hover:bg-gray-200 rounded-lg transition-all cursor-pointer"
-                aria-label="Like"
-            >
-                <SvgIcon name="like" :size="1.5" />
-            </button>
-            <button
-                type="button"
-                class="flex flex-1 items-center justify-center py-2 px-4 gap-1 bg-gray-100 hover:bg-gray-200 rounded-lg transition-all cursor-pointer"
+                class="flex items-center justify-center py-2 px-4 gap-1 bg-gray-100 hover:bg-gray-200 rounded-lg transition-all cursor-pointer shrink-0"
                 aria-label="Comment"
             >
                 <SvgIcon name="comment" :size="1.5" />

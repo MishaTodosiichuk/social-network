@@ -7,15 +7,40 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
+/**
+ * @property int $id
+ * @property string $uuid
+ * @property string $name
+ * @property string $username
+ * @property string $email
+ * @property Carbon|null $email_verified_at
+ * @property string $password
+ * @property string|null $remember_token
+ * @property string|null $cover_path
+ * @property string|null $avatar_path
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Post> $posts
+ * @property-read Collection<int, Comment> $comments
+ * @property-read Collection<int, PostReaction> $postReactions
+ * @property-read Collection<int, PostAttachment> $postAttachments
+ * @property-read Collection<int, Group> $ownedGroups
+ * @property-read Collection<int, GroupUser> $groupMemberships
+ * @property-read Collection<int, Group> $groups
+ * @property-read Collection<int, User> $followers
+ * @property-read Collection<int, User> $following
+ */
 #[Fillable(['name', 'email', 'password', 'username', 'cover_path', 'avatar_path'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail

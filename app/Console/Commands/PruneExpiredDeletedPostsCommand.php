@@ -6,6 +6,7 @@ use App\Models\Post;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class PruneExpiredDeletedPostsCommand extends Command
 {
@@ -35,6 +36,9 @@ class PruneExpiredDeletedPostsCommand extends Command
         return self::SUCCESS;
     }
 
+    /**
+     * @throws Throwable
+     */
     private function purgePost(Post $post): void
     {
         DB::transaction(function () use ($post): void {

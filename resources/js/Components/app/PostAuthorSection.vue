@@ -25,6 +25,7 @@ const props = withDefaults(defineProps<Props>(), {
         },
         group: null,
         attachments: [],
+        reactions: [],
     }),
 });
 

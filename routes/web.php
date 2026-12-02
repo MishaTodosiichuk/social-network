@@ -24,6 +24,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', [PostController::class, 'store'])->name('store');
         Route::patch('/{post:uuid}', [PostController::class, 'update'])->name('update');
         Route::delete('/{post:uuid}', [PostController::class, 'destroy'])->name('destroy');
+        Route::post('/{post:uuid}/reaction', [PostController::class, 'reaction'])->name('reaction');
     });
 });
 

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Post\PostAttachmentService\PostAttachmentServiceInterface;
 use App\Services\Post\PostService\PostServiceInterface;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 final readonly class UpdatePostProxy implements UpdatePostProxyInterface
 {
@@ -16,6 +17,9 @@ final readonly class UpdatePostProxy implements UpdatePostProxyInterface
         private PostAttachmentServiceInterface $postAttachmentService,
     ) {}
 
+    /**
+     * @throws Throwable
+     */
     public function handle(User $user, Post $post, array $data): PostData
     {
         $post = DB::transaction(function () use ($user, $post, $data): Post {

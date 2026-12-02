@@ -3,8 +3,10 @@
 namespace App\Repositories\PostRepository;
 
 use App\Models\Post;
+use App\Models\PostReaction;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Support\Collection;
 
 interface PostRepositoryInterface
 {
@@ -17,4 +19,8 @@ interface PostRepositoryInterface
     public function update(Post $post, array $attributes): Post;
 
     public function delete(Post $post, ?string $deletedById = null): void;
+
+    public function deleteReaction(PostReaction $reaction): void;
+
+    public function getGroupedReactions(Post $post): Collection;
 }

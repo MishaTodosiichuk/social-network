@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Post\PostAttachmentService\PostAttachmentServiceInterface;
 use App\Services\Post\PostService\PostServiceInterface;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 final readonly class CreatePostProxy implements CreatePostProxyInterface
 {
@@ -16,7 +17,8 @@ final readonly class CreatePostProxy implements CreatePostProxyInterface
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param array<string, mixed> $data
+     * @throws Throwable
      */
     public function handle(User $user, array $data): PostData
     {

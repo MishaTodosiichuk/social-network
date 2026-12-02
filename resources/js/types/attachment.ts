@@ -1,8 +1,8 @@
 export interface Attachment {
     id: number;
-    name?: string | null;
-    mime?: string | null;
-    url?: string | null;
+    name: string;
+    mime: string;
+    url: string;
     size?: number | null;
 }
 

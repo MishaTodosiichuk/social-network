@@ -7,10 +7,10 @@ use App\Repositories\UserProfileRepository\UserProfileRepositoryInterface;
 use RuntimeException;
 use Throwable;
 
-class ProfileUpdateService implements ProfileUpdateServiceInterface
+readonly class ProfileUpdateService implements ProfileUpdateServiceInterface
 {
     public function __construct(
-        private readonly UserProfileRepositoryInterface $userProfileRepository,
+        private UserProfileRepositoryInterface $userProfileRepository,
     ) {}
 
     public function update(User $user, array $data): User

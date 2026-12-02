@@ -9,7 +9,26 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 
+/**
+ * @property int $id
+ * @property string $uuid
+ * @property string|null $body
+ * @property int $user_id
+ * @property int|null $group_id
+ * @property int|null $deleted_by
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ * @property-read User $user
+ * @property-read Group|null $group
+ * @property-read User|null $deleter
+ * @property-read Collection<int, PostAttachment> $attachments
+ * @property-read Collection<int, PostReaction> $reactions
+ * @property-read Collection<int, Comment> $comments
+ */
 #[Fillable(['uuid', 'body', 'user_id', 'group_id'])]
 class Post extends Model
 {

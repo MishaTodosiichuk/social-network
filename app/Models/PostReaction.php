@@ -6,13 +6,23 @@ use App\Enums\ReactionTypeEnum;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property int $post_id
+ * @property ReactionTypeEnum $type
+ * @property Carbon|null $created_at
+ * @property-read Post $post
+ * @property-read User $user
+ */
 #[Fillable(['user_id', 'post_id', 'type'])]
 class PostReaction extends Model
 {
-    public const CREATED_AT = 'created_at';
+    public const string CREATED_AT = 'created_at';
 
-    public const UPDATED_AT = null;
+    public const null UPDATED_AT = null;
 
     protected function casts(): array
     {
