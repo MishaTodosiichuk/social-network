@@ -6,13 +6,19 @@ use App\Http\Requests\Post\StoreRequest;
 use App\Http\Requests\Post\UpdateRequest;
 use App\Models\Post;
 use App\Proxy\Post\CreatePostProxy\CreatePostProxyInterface;
+use App\Proxy\Post\UpdatePostProxy\UpdatePostProxyInterface;
+use App\Services\Post\PostService\PostServiceInterface;
 use App\Support\BannerPayload;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class PostController extends Controller
 {
     public function __construct(
-        private readonly CreatePostProxyInterface $postProxy,
+        private readonly CreatePostProxyInterface $createPostProxy,
+        private readonly UpdatePostProxyInterface $updatePostProxy,
+        private readonly PostServiceInterface $postService,
     ) {}
 
     /**
@@ -20,7 +26,7 @@ class PostController extends Controller
      */
     public function store(StoreRequest $request): RedirectResponse
     {
-        $this->postProxy->handle(
+        $this->createPostProxy->handle(
             user: $request->user(),
             data: $request->validated(),
         );
@@ -39,16 +45,47 @@ class PostController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateRequest $request, Post $post)
+    public function update(UpdateRequest $request, Post $post): RedirectResponse
     {
-        //
+        $this->authorize('update', $post);
+
+        $this->updatePostProxy->handle(
+            user: $request->user(),
+            post: $post,
+            data: $request->validated(),
+        );
+
+        return redirect()
+            ->route('home')
+            ->with(
+                'banner',
+                BannerPayload::success(
+                    title: 'Post updated',
+                    message: 'Post updated successfully.',
+                )->toArray(),
+            );
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Post $post)
+    public function destroy(Request $request, Post $post): RedirectResponse
     {
-        //
+        $this->authorize('delete', $post);
+
+        $this->postService->delete(
+            user: $request->user(),
+            post: $post,
+        );
+
+        return redirect()
+            ->route('home')
+            ->with(
+                'banner',
+                BannerPayload::success(
+                    title: 'Post deleted',
+                    message: 'Post deleted successfully.',
+                )->toArray(),
+            );
     }
 }

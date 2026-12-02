@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Proxy\Post\CreatePostProxy\CreatePostProxy;
 use App\Proxy\Post\CreatePostProxy\CreatePostProxyInterface;
+use App\Proxy\Post\UpdatePostProxy\UpdatePostProxy;
+use App\Proxy\Post\UpdatePostProxy\UpdatePostProxyInterface;
 use App\Repositories\GroupRepository\GroupRepository;
 use App\Repositories\GroupRepository\GroupRepositoryInterface;
 use App\Repositories\PostAttachmentRepository\PostAttachmentRepository;
@@ -45,6 +47,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(CreatePostProxyInterface::class, CreatePostProxy::class);
         $this->app->bind(PostAttachmentServiceInterface::class, PostAttachmentService::class);
         $this->app->bind(PostAttachmentRepositoryInterface::class, PostAttachmentRepository::class);
+        $this->app->bind(UpdatePostProxyInterface::class, UpdatePostProxy::class);
     }
 
     /**

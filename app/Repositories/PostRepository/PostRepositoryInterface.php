@@ -13,4 +13,8 @@ interface PostRepositoryInterface
     public function getFeedPostsUntilCursor(string $cursor, int $perPage = 10): CursorPaginator;
 
     public function createForUser(User $user, array $attributes): Post;
+
+    public function update(Post $post, array $attributes): Post;
+
+    public function delete(Post $post, ?string $deletedById = null): void;
 }

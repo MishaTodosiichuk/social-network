@@ -6,6 +6,7 @@ use App\Models\Post;
 use App\Repositories\PostAttachmentRepository\PostAttachmentRepositoryInterface;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class PostAttachmentService implements PostAttachmentServiceInterface
@@ -31,26 +32,58 @@ class PostAttachmentService implements PostAttachmentServiceInterface
         $storedPaths = [];
 
         try {
-            foreach ($uploadedFiles as $file) {
-                $path = $file->store($directory, $this->diskName);
+            DB::transaction(function () use ($post, $uploadedFiles, $directory, $disk, &$storedPaths): void {
+                foreach ($uploadedFiles as $file) {
+                    $path = $file->store($directory, $this->diskName);
 
-                if ($path === false) {
-                    continue;
+                    if ($path === false) {
+                        continue;
+                    }
+
+                    $storedPaths[] = $path;
+
+                    $size = $file->getSize();
+                    if ($size === null) {
+                        $size = $disk->exists($path) ? $disk->size($path) : 0;
+                    }
+
+                    $this->attachmentRepository->createForPost($post, [
+                        'path' => $path,
+                        'name' => $file->getClientOriginalName(),
+                        'mime' => $file->getClientMimeType() ?? $file->getMimeType() ?? 'application/octet-stream',
+                        'size' => $size,
+                    ]);
                 }
-
-                $storedPaths[] = $path;
-
-                $this->attachmentRepository->createForPost($post, [
-                    'path' => $path,
-                    'name' => $file->getClientOriginalName(),
-                    'mime' => $file->getClientMimeType() ?? $file->getMimeType() ?? 'application/octet-stream',
-                    'size' => $file->getSize(),
-                ]);
-            }
+            });
         } catch (\Throwable $e) {
             $this->deletePaths($disk, $storedPaths);
 
             throw $e;
+        }
+    }
+
+    public function deleteAttachmentsByIds(Post $post, array $attachmentIds): void
+    {
+        if ($attachmentIds === []) {
+            return;
+        }
+
+        $post->loadMissing('attachments');
+
+        $targets = $post->attachments->whereIn('id', $attachmentIds);
+
+        foreach ($targets as $attachment) {
+            $diskName = is_string($attachment->disk ?? null) && $attachment->disk !== ''
+                ? $attachment->disk
+                : $this->diskName;
+
+            $path = $attachment->path;
+
+            if (is_string($path) && $path !== '') {
+                Storage::disk($diskName)->delete($path);
+            }
+
+            $attachment->delete();
         }
     }
 

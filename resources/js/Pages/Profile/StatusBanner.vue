@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onBeforeUnmount, watch } from "vue";
 
 export type BannerType = "warning" | "error" | "info" | "success";
+
+const AUTO_DISMISS_MS = 5000;
 
 const props = withDefaults(
     defineProps<{
@@ -15,6 +17,7 @@ const props = withDefaults(
         saving?: boolean;
         saveText?: string;
         cancelText?: string;
+        autoDismiss?: boolean;
     }>(),
     {
         show: false,
@@ -27,6 +30,7 @@ const props = withDefaults(
         saving: false,
         saveText: "Save",
         cancelText: "Cancel",
+        autoDismiss: true,
     }
 );
 
@@ -113,6 +117,41 @@ const stylesByType = computed(() => {
             };
     }
 });
+
+let dismissTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearDismissTimer(): void {
+    if (dismissTimer !== null) {
+        clearTimeout(dismissTimer);
+        dismissTimer = null;
+    }
+}
+
+function handleClose(): void {
+    clearDismissTimer();
+    emit("close");
+}
+
+watch(
+    [isVisible, resolvedMessage, activeType, shouldShowActions, () => props.saving, () => props.autoDismiss],
+    ([visible, , , hasActions, isSaving, autoDismissEnabled]) => {
+        clearDismissTimer();
+
+        if (!visible || !autoDismissEnabled || hasActions || isSaving) {
+            return;
+        }
+
+        dismissTimer = setTimeout(() => {
+            dismissTimer = null;
+            emit("close");
+        }, AUTO_DISMISS_MS);
+    },
+    { immediate: true }
+);
+
+onBeforeUnmount(() => {
+    clearDismissTimer();
+});
 </script>
 
 <template>
@@ -191,7 +230,7 @@ const stylesByType = computed(() => {
                         'flex h-6 w-6 items-center justify-center rounded-[4px] text-sm leading-none transition-colors cursor-pointer',
                         stylesByType.closeBtn,
                     ]"
-                    @click="emit('close')"
+                    @click="handleClose"
                 >
                     ×
                 </button>

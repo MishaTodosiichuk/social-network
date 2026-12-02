@@ -10,3 +10,18 @@ export interface Post {
     group?: Group | null;
     attachments?: Attachment[] | null;
 }
+
+export interface CreatePostFormData {
+    body: string;
+    group_id: string | null;
+    files: File[];
+}
+
+export interface InertiaFormLike<TForm extends Record<string, any>> {
+    post: (url: string, options?: Record<string, any>) => void;
+}
+
+
+export interface UpdatePostPayload {
+    body: string;
+}

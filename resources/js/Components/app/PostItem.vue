@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import {Disclosure, DisclosureButton} from '@headlessui/vue';
-import {Post} from '@/types/post';
-import SvgIcon from '@/Components/app/SvgIcon.vue';
+import { computed, ref } from "vue";
+import { Disclosure, DisclosureButton } from "@headlessui/vue";
+import { Post } from "@/types/post";
+import SvgIcon from "@/Components/app/SvgIcon.vue";
 import ExpandableHeight from "@/Components/app/ExpandableHeight.vue";
-import {formatDate, formatTimeAgo} from "@/helpers/formatter-date";
+import PostAuthorSection from "@/Components/app/PostAuthorSection.vue";
+import ImageLightboxModal from "@/Components/app/ImageLightboxModal.vue";
+import { downloadFile } from "@/helpers/download";
+
+type AttachmentItem = NonNullable<Post["attachments"]>[number];
+
+const MAX_VISIBLE_IMAGES = 2;
 
 interface Props {
     post: Post;
@@ -11,69 +18,125 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
     post: () => ({
-        id: '',
-        body: '',
-        created_at: '',
+        id: "",
+        body: "",
+        created_at: "",
         author: {
-            id: '',
-            name: '',
-            username: '',
-            avatar_url: '',
+            id: "",
+            name: "",
+            username: "",
+            avatar_url: "",
         },
         group: null,
         attachments: [],
     }),
 });
 
-function isImage(mime: string): boolean {
-    return mime.startsWith('image/');
+const emit = defineEmits<{
+    edit: [post: Post];
+    delete: [post: Post];
+}>();
+
+const downloadingKey = ref<string | null>(null);
+const showAllImages = ref<boolean>(false);
+const lightboxOpen = ref<boolean>(false);
+const lightboxIndex = ref<number>(0);
+
+function isImageAttachment(mime?: string, name?: string, url?: string): boolean {
+    const safeMime = mime ?? "";
+    const targetName = name ?? url ?? "";
+    return safeMime.startsWith("image/") || /\.(jpe?g|png|gif|webp|avif|svg)$/i.test(targetName);
+}
+
+const imageAttachments = computed(() =>
+    (props.post.attachments ?? []).filter((attachment) =>
+        isImageAttachment(attachment.mime, attachment.name, attachment.url),
+    ),
+);
+
+const fileAttachments = computed(() =>
+    (props.post.attachments ?? []).filter(
+        (attachment) => !isImageAttachment(attachment.mime, attachment.name, attachment.url),
+    ),
+);
+
+const hasExtraImages = computed(() => imageAttachments.value.length > MAX_VISIBLE_IMAGES);
+const remainingImagesCount = computed(() =>
+    Math.max(0, imageAttachments.value.length - MAX_VISIBLE_IMAGES),
+);
+
+const initialImages = computed(() => imageAttachments.value.slice(0, MAX_VISIBLE_IMAGES));
+const extraImages = computed(() => imageAttachments.value.slice(MAX_VISIBLE_IMAGES));
+
+function getAttachmentKey(attachment: AttachmentItem, index: number): string {
+    return attachment.id ? String(attachment.id) : `${attachment.name ?? "file"}-${index}`;
+}
+
+function openLightbox(index: number): void {
+    lightboxIndex.value = index;
+    lightboxOpen.value = true;
+}
+
+function handleImageCardClick(index: number): void {
+    const isCollapsedOverflowCard =
+        !showAllImages.value &&
+        hasExtraImages.value &&
+        index === MAX_VISIBLE_IMAGES - 1;
+
+    if (isCollapsedOverflowCard) {
+        showAllImages.value = true;
+        return;
+    }
+
+    openLightbox(index);
+}
+
+async function handleDownload(attachment: AttachmentItem, index: number): Promise<void> {
+    if (!attachment?.url) {
+        return;
+    }
+
+    const key = getAttachmentKey(attachment, index);
+    if (downloadingKey.value === key) {
+        return;
+    }
+
+    downloadingKey.value = key;
+    try {
+        await downloadFile(attachment);
+    } finally {
+        if (downloadingKey.value === key) {
+            downloadingKey.value = null;
+        }
+    }
 }
 </script>
 
 <template>
     <article class="bg-white rounded p-4 shadow mb-3">
-        <header class="flex items-center gap-2 mb-3">
-            <a href="#" @click.prevent>
-                <img
-                    class="w-[40px] h-[40px] rounded-full border-2 object-cover hover:border-blue-500 transition-all"
-                    :src="post.author.avatar_url"
-                    :alt="post.author.name"
-                >
-            </a>
-            <div>
-                <h4 class="font-bold">
-                    <a href="#" @click.prevent class="hover:underline">
-                        {{ post.author.name }}
-                    </a>
-                    <template v-if="post.group">
-                        <span class="mx-1 text-gray-400">&gt;</span>
-                        <a href="#" @click.prevent class="hover:underline">
-                            {{ post.group?.title }}
-                        </a>
-                    </template>
-                </h4>
-                <small
-                    class="text-gray-400"
-                    :title="formatDate(post.created_at)"
-                >
-                    {{ formatTimeAgo(post.created_at) }}
-                </small>
-            </div>
-        </header>
+        <PostAuthorSection
+            :post="post"
+            :active-action-button="true"
+            @edit="emit('edit', props.post)"
+            @delete="emit('delete', props.post)"
+        />
 
         <section class="mb-3">
-            <p v-if="post.body.length <= 200" class="whitespace-pre-line">
-                {{ post.body }}
-            </p>
+            <div
+                v-if="post.body.length <= 200"
+                class="ck-content-output"
+                v-html="post.body"
+            />
 
             <Disclosure v-else v-slot="{ open }">
                 <ExpandableHeight
                     :expanded="open"
                     :collapsed-height="96"
                 >
-                    <p class="whitespace-pre-line">
-                        {{ post.body }}
-                    </p>
+                    <div
+                        class="ck-content-output"
+                        v-html="post.body"
+                    />
                 </ExpandableHeight>
 
                 <div class="flex justify-end mt-1">
@@ -81,48 +144,151 @@ function isImage(mime: string): boolean {
                         type="button"
                         class="text-blue-500 hover:underline text-sm cursor-pointer"
                     >
-                        {{ open ? 'Read less' : 'Read More' }}
+                        {{ open ? "Read less" : "Read More" }}
                     </DisclosureButton>
                 </div>
             </Disclosure>
         </section>
 
         <section
-            v-if="post.attachments?.length"
-            class="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-3"
+            v-if="imageAttachments.length || fileAttachments.length"
+            class="mb-3 space-y-2"
         >
-            <div
-                v-for="attachment in post.attachments"
-                :key="attachment.id"
-                class="aspect-square bg-blue-100 flex flex-col items-center justify-center text-gray-600 relative group overflow-hidden rounded"
-            >
-                <button
-                    type="button"
-                    class="group/btn opacity-0 absolute w-8 h-8 bg-gray-600 rounded right-2 top-2 flex items-center justify-center hover:bg-gray-800 group-hover:opacity-100 transition-all cursor-pointer z-10"
-                >
-                    <SvgIcon
-                        name="download"
-                        :size="1.25"
-                        class="text-gray-200 group-hover/btn:scale-110 group-hover/btn:text-white transition-all"
-                    />
-                </button>
+            <div v-if="imageAttachments.length" class="space-y-1.5">
+                <div class="grid grid-cols-2 gap-2">
+                    <div
+                        v-for="(attachment, index) in initialImages"
+                        :key="getAttachmentKey(attachment, index)"
+                        role="button"
+                        tabindex="0"
+                        class="relative group overflow-hidden rounded-lg border border-gray-200 bg-gray-50 aspect-video cursor-pointer"
+                        @click="handleImageCardClick(index)"
+                        @keydown.enter.prevent="handleImageCardClick(index)"
+                        @keydown.space.prevent="handleImageCardClick(index)"
+                    >
+                        <img
+                            v-if="attachment.url"
+                            :src="attachment.url"
+                            :alt="attachment.name"
+                            class="h-full w-full object-cover"
+                        >
+                        <div
+                            v-else
+                            class="flex h-full w-full items-center justify-center px-2 text-xs text-gray-500"
+                        >
+                            {{ attachment.name }}
+                        </div>
 
-                <img
-                    v-if="isImage(attachment.mime)"
-                    :src="attachment.url"
-                    :alt="attachment.name"
-                    class="w-full h-full object-cover"
+                        <div
+                            v-if="!showAllImages && hasExtraImages && index === MAX_VISIBLE_IMAGES - 1"
+                            class="absolute inset-0 flex items-center justify-center bg-gray-900/65 text-lg font-semibold text-white"
+                        >
+                            +{{ remainingImagesCount }}
+                        </div>
+
+                        <button
+                            type="button"
+                            aria-label="Download image"
+                            :disabled="!attachment.url || downloadingKey === getAttachmentKey(attachment, index)"
+                            class="opacity-0 group-hover:opacity-100 disabled:opacity-40 absolute top-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-gray-900/70 text-white hover:bg-gray-900 transition-all cursor-pointer z-10"
+                            @click.stop="handleDownload(attachment, index)"
+                        >
+                            <SvgIcon
+                                name="download"
+                                :size="1.1"
+                                class="text-white"
+                            />
+                        </button>
+                    </div>
+                </div>
+
+                <ExpandableHeight
+                    v-if="hasExtraImages"
+                    :expanded="showAllImages"
+                    :collapsed-height="0"
                 >
-                <template v-else>
-                    <SvgIcon
-                        name="fileIcon"
-                        :size="4"
-                        class="text-gray-500"
-                    />
-                    <span class="text-gray-700 text-xs mt-1 px-2 text-center break-all">
-                        {{ attachment.name }}
-                    </span>
-                </template>
+                    <div class="grid grid-cols-2 gap-2 pt-1.5">
+                        <div
+                            v-for="(attachment, idx) in extraImages"
+                            :key="getAttachmentKey(attachment, MAX_VISIBLE_IMAGES + idx)"
+                            role="button"
+                            tabindex="0"
+                            class="relative group overflow-hidden rounded-lg border border-gray-200 bg-gray-50 aspect-video cursor-pointer"
+                            @click="openLightbox(MAX_VISIBLE_IMAGES + idx)"
+                            @keydown.enter.prevent="openLightbox(MAX_VISIBLE_IMAGES + idx)"
+                            @keydown.space.prevent="openLightbox(MAX_VISIBLE_IMAGES + idx)"
+                        >
+                            <img
+                                v-if="attachment.url"
+                                :src="attachment.url"
+                                :alt="attachment.name"
+                                class="h-full w-full object-cover"
+                            >
+                            <div
+                                v-else
+                                class="flex h-full w-full items-center justify-center px-2 text-xs text-gray-500"
+                            >
+                                {{ attachment.name }}
+                            </div>
+
+                            <button
+                                type="button"
+                                aria-label="Download image"
+                                :disabled="!attachment.url || downloadingKey === getAttachmentKey(attachment, MAX_VISIBLE_IMAGES + idx)"
+                                class="opacity-0 group-hover:opacity-100 disabled:opacity-40 absolute top-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-gray-900/70 text-white hover:bg-gray-900 transition-all cursor-pointer z-10"
+                                @click.stop="handleDownload(attachment, MAX_VISIBLE_IMAGES + idx)"
+                            >
+                                <SvgIcon
+                                    name="download"
+                                    :size="1.1"
+                                    class="text-white"
+                                />
+                            </button>
+                        </div>
+                    </div>
+                </ExpandableHeight>
+
+                <div v-if="hasExtraImages" class="flex justify-end">
+                    <button
+                        type="button"
+                        class="text-blue-500 hover:underline text-sm cursor-pointer"
+                        @click="showAllImages = !showAllImages"
+                    >
+                        {{ showAllImages ? "Show less" : `Show more (+${remainingImagesCount})` }}
+                    </button>
+                </div>
+            </div>
+
+            <div v-if="fileAttachments.length" class="space-y-1.5">
+                <div
+                    v-for="(attachment, index) in fileAttachments"
+                    :key="getAttachmentKey(attachment, index)"
+                    class="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs text-gray-700"
+                >
+                    <div class="min-w-0 flex items-center gap-2">
+                        <SvgIcon
+                            name="fileIcon"
+                            :size="1.15"
+                            class="shrink-0 text-gray-500"
+                        />
+                        <span class="truncate font-medium">
+                            {{ attachment.name }}
+                        </span>
+                    </div>
+
+                    <button
+                        type="button"
+                        aria-label="Download file"
+                        :disabled="!attachment.url || downloadingKey === getAttachmentKey(attachment, index)"
+                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-500 hover:bg-gray-200 hover:text-gray-800 disabled:opacity-40 transition-colors cursor-pointer"
+                        @click="handleDownload(attachment, index)"
+                    >
+                        <SvgIcon
+                            name="download"
+                            :size="1.1"
+                        />
+                    </button>
+                </div>
             </div>
         </section>
 
@@ -132,15 +298,21 @@ function isImage(mime: string): boolean {
                 class="flex flex-1 items-center justify-center py-2 px-4 gap-1 bg-gray-100 hover:bg-gray-200 rounded-lg transition-all cursor-pointer"
                 aria-label="Like"
             >
-                <SvgIcon name="like" :size="1.5"/>
+                <SvgIcon name="like" :size="1.5" />
             </button>
             <button
                 type="button"
                 class="flex flex-1 items-center justify-center py-2 px-4 gap-1 bg-gray-100 hover:bg-gray-200 rounded-lg transition-all cursor-pointer"
                 aria-label="Comment"
             >
-                <SvgIcon name="comment" :size="1.5"/>
+                <SvgIcon name="comment" :size="1.5" />
             </button>
         </footer>
+
+        <ImageLightboxModal
+            v-model="lightboxOpen"
+            v-model:initial-index="lightboxIndex"
+            :images="imageAttachments"
+        />
     </article>
 </template>

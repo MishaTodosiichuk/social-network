@@ -30,7 +30,7 @@ class UserData extends Data
     public static function fromModel(User $user): self
     {
         return self::from([
-            'id' => $user->id,
+            'id' => $user->uuid,
             'name' => $user->name,
             'email' => $user->email ?? Optional::create(),
             'email_verified_at' => $user->email_verified_at ?? Optional::create(),

@@ -48,6 +48,22 @@ class PostRepository implements PostRepositoryInterface
         return $post->load('user');
     }
 
+    public function update(Post $post, array $attributes): Post
+    {
+        $post->update($attributes);
+
+        return $post->fresh() ?? $post;
+    }
+
+    public function delete(Post $post, ?string $deletedById = null): void
+    {
+        if ($deletedById !== null) {
+            $post->forceFill(['deleted_by' => $deletedById])->save();
+        }
+
+        $post->delete();
+    }
+
     private function paginateFeed(int $perPage, ?string $cursor): CursorPaginator
     {
         return Post::query()

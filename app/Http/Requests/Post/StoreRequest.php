@@ -34,8 +34,11 @@ class StoreRequest extends FormRequest
             ],
             'files.*' => [
                 'file',
-                File::types(['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf', 'mp4', 'mov'])
-                    ->max(20 * 1024),
+                File::types([
+                    'jpg', 'jpeg', 'png', 'webp', 'gif',
+                    'pdf', 'mp4', 'mov',
+                    'doc', 'docx', 'xls', 'xlsx', 'txt', 'csv', 'zip',
+                ])->max(20 * 1024),
             ],
         ];
     }

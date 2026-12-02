@@ -7,12 +7,16 @@ use App\Models\Post;
 use App\Models\User;
 use App\Repositories\GroupRepository\GroupRepositoryInterface;
 use App\Repositories\PostRepository\PostRepositoryInterface;
+use App\Support\RichTextSanitizer;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 
 class PostService implements PostServiceInterface
 {
     public function __construct(
         private readonly PostRepositoryInterface $postRepository,
         private readonly GroupRepositoryInterface $groupRepository,
+        private readonly RichTextSanitizer $richTextSanitizer,
     ) {}
 
     public function getFeedPosts(int $perPage = 10, ?string $cursor = null): array
@@ -33,11 +37,44 @@ class PostService implements PostServiceInterface
     {
         $attributes = $data;
 
+        $attributes['body'] = $this->richTextSanitizer->sanitize($data['body']);
+
         if (! empty($data['group_id'])) {
             $attributes['group_id'] = $this->groupRepository->findIdByUuid((string) $data['group_id']);
         }
 
         return $this->postRepository->createForUser($user, $attributes);
+    }
+
+    public function update(User $user, Post $post, array $data): Post
+    {
+        $this->ensurePostOwner($user, $post);
+
+        $attributes = [];
+
+        if (array_key_exists('body', $data) && $data['body'] !== null) {
+            $attributes['body'] = $this->richTextSanitizer->sanitize($data['body']);
+        }
+
+        return $this->postRepository->update($post, $attributes);
+    }
+
+    public function delete(User $user, Post $post): void
+    {
+        $this->ensurePostOwner($user, $post);
+
+        $deletedById = $user->getAuthIdentifier();
+
+        DB::transaction(function () use ($post, $deletedById): void {
+            $this->postRepository->delete($post, $deletedById);
+        });
+    }
+
+    private function ensurePostOwner(User $user, Post $post): void
+    {
+        if ((int) $post->user_id !== (int) $user->getAuthIdentifier()) {
+            throw new AuthorizationException('You do not own this post.');
+        }
     }
 
     private function formatPaginator($paginator): array

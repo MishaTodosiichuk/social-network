@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Storage;
 final readonly class PostAttachmentData
 {
     public function __construct(
-        public string|int $id,
+        public ?string $id,
         public string $name,
         public ?string $url,
         public string $mime,
@@ -17,7 +17,7 @@ final readonly class PostAttachmentData
     public static function fromModel(PostAttachment $attachment): self
     {
         return new self(
-            id: $attachment->uuid ?? $attachment->id,
+            id: $attachment->id,
             name: $attachment->name,
             url: $attachment->path ? Storage::disk('public')->url($attachment->path) : null,
             mime: $attachment->mime,

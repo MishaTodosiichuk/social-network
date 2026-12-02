@@ -12,4 +12,8 @@ interface PostServiceInterface
     public function getFeedUntilCursor(string $cursor, int $perPage = 10): array;
 
     public function create(User $user, array $data): Post;
+
+    public function update(User $user, Post $post, array $data): Post;
+
+    public function delete(User $user, Post $post): void;
 }
