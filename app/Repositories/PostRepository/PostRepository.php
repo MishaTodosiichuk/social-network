@@ -3,9 +3,11 @@
 namespace App\Repositories\PostRepository;
 
 use App\Enums\ReactionTypeEnum;
+use App\Models\Comment;
 use App\Models\Post;
 use App\Models\PostReaction;
 use App\Models\User;
+use App\Support\CommentTreeBuilder;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Collection;
@@ -113,12 +115,39 @@ class PostRepository implements PostRepositoryInterface
 
     private function paginateFeed(int $perPage, ?string $cursor): CursorPaginator
     {
-        return Post::query()
-            ->with('user', 'attachments', 'reactions')
+        $paginator = Post::query()
+            ->with([
+                'user',
+                'attachments',
+                'reactions',
+            ])
             ->latest('id')
             ->cursorPaginate(
                 perPage: $perPage,
                 cursor: $cursor,
             );
+
+        $posts = $paginator->getCollection();
+        $postIds = $posts->pluck('id')->filter()->values();
+
+        if ($postIds->isNotEmpty()) {
+            $comments = Comment::query()
+                ->whereIn('post_id', $postIds)
+                ->with('user')
+                ->orderBy('id')
+                ->get();
+
+            $treeByPostId = app(CommentTreeBuilder::class)->buildByPostIds($comments);
+
+            $posts->each(static function (Post $post) use ($treeByPostId): void {
+                $post->setAttribute('comment_tree', $treeByPostId[$post->id] ?? []);
+            });
+        } else {
+            $posts->each(static function (Post $post): void {
+                $post->setAttribute('comment_tree', []);
+            });
+        }
+
+        return $paginator;
     }
 }

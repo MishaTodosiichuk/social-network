@@ -2,13 +2,14 @@
 import { computed, ref } from "vue";
 import { Disclosure, DisclosureButton } from "@headlessui/vue";
 import { Post, PostReaction } from "@/types/post";
+import {Comment, CreateCommentPayload, DeleteCommentPayload, UpdateCommentPayload} from "@/types/comment";
 import SvgIcon from "@/Components/app/SvgIcon.vue";
 import ExpandableHeight from "@/Components/app/ExpandableHeight.vue";
-import PostAuthorSection from "@/Components/app/PostAuthorSection.vue";
-import ImageLightboxModal from "@/Components/app/ImageLightboxModal.vue";
+import AuthorSection from "@/Components/app/AuthorSection.vue";
 import { downloadFile } from "@/helpers/download";
 import { Attachment } from "@/types/attachment";
 import PostReactions from "@/Components/app/PostReactions.vue";
+import PostComments from "@/Components/app/PostComments.vue";
 
 const MAX_VISIBLE_IMAGES = 2;
 
@@ -30,6 +31,7 @@ const props = withDefaults(defineProps<Props>(), {
         group: null,
         attachments: [],
         reactions: [],
+        comments: [],
     }),
 });
 
@@ -37,12 +39,15 @@ const emit = defineEmits<{
     edit: [post: Post];
     delete: [post: Post];
     reactionsUpdated: [payload: { postId: string | number; reactions: PostReaction[] }];
+    openLightbox: [payload: { images: Attachment[]; index: number }];
+    commentCreated: [payload: CreateCommentPayload];
+    commentUpdated: [payload: UpdateCommentPayload];
+    commentDeleted: [payload: DeleteCommentPayload];
 }>();
 
 const downloadingKey = ref<string | null>(null);
 const showAllImages = ref<boolean>(false);
-const lightboxOpen = ref<boolean>(false);
-const lightboxIndex = ref<number>(0);
+const openComments = ref<boolean>(false);
 
 function isImageAttachment(mime?: string, name?: string, url?: string): boolean {
     const safeMime = mime ?? "";
@@ -70,13 +75,25 @@ const remainingImagesCount = computed(() =>
 const initialImages = computed(() => imageAttachments.value.slice(0, MAX_VISIBLE_IMAGES));
 const extraImages = computed(() => imageAttachments.value.slice(MAX_VISIBLE_IMAGES));
 
+const totalCommentsCount = computed(() => {
+    const countReplies = (items: Comment[] = []): number =>
+        items.reduce(
+            (sum, item) => sum + 1 + countReplies(item.replies ?? []),
+            0,
+        );
+
+    return countReplies(props.post.comments ?? []);
+});
+
 function getAttachmentKey(attachment: Attachment, index: number): string {
     return attachment.id ? String(attachment.id) : `${attachment.name ?? "file"}-${index}`;
 }
 
 function openLightbox(index: number): void {
-    lightboxIndex.value = index;
-    lightboxOpen.value = true;
+    emit("openLightbox", {
+        images: imageAttachments.value,
+        index,
+    });
 }
 
 function handleImageCardClick(index: number): void {
@@ -119,12 +136,29 @@ function handleReactionsUpdated(updatedReactions: PostReaction[]): void {
         reactions: updatedReactions,
     });
 }
+
+function handleCommentCreate(payload: CreateCommentPayload): void {
+    emit("commentCreated", payload);
+}
+function handleCommentUpdate(payload: UpdateCommentPayload): void {
+    emit("commentUpdated", payload);
+}
+
+function handleDelete(commentId: string): void {
+    emit("commentDeleted", {
+        postId: props.post.id,
+        commentId,
+    });
+}
 </script>
 
 <template>
     <article class="bg-white rounded p-4 shadow mb-3">
-        <PostAuthorSection
-            :post="post"
+        <AuthorSection
+            class="mb-3"
+            :author="post.author"
+            :created-at="post.created_at"
+            :group="post.group"
             :active-action-button="true"
             @edit="emit('edit', props.post)"
             @delete="emit('delete', props.post)"
@@ -312,15 +346,26 @@ function handleReactionsUpdated(updatedReactions: PostReaction[]): void {
                 type="button"
                 class="flex items-center justify-center py-2 px-4 gap-1 bg-gray-100 hover:bg-gray-200 rounded-lg transition-all cursor-pointer shrink-0"
                 aria-label="Comment"
+                :aria-expanded="openComments"
+                @click="openComments = !openComments"
             >
                 <SvgIcon name="comment" :size="1.5" />
+                <span
+                    v-if="totalCommentsCount > 0"
+                    class="text-xs font-semibold tabular-nums text-gray-700"
+                >
+                    {{ totalCommentsCount }}
+                </span>
             </button>
         </footer>
 
-        <ImageLightboxModal
-            v-model="lightboxOpen"
-            v-model:initial-index="lightboxIndex"
-            :images="imageAttachments"
+        <PostComments
+            v-if="openComments"
+            :post-id="post.id"
+            :comments="post.comments ?? []"
+            @create="handleCommentCreate"
+            @update="handleCommentUpdate"
+            @delete="handleDelete"
         />
     </article>
 </template>

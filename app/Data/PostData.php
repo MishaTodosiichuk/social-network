@@ -3,15 +3,19 @@
 namespace App\Data;
 
 use App\Enums\ReactionTypeEnum;
+use App\Models\Comment;
 use App\Models\Post;
 use App\Models\PostAttachment;
 use App\Models\PostReaction;
+use App\Support\CommentTreeBuilder;
+use Illuminate\Support\Collection;
 
 final readonly class PostData
 {
     /**
      * @param  list<PostAttachmentData>  $attachments
      * @param  list<PostReactionData>  $reactions
+     * @param  list<CommentData>  $comments
      */
     public function __construct(
         public string $id,
@@ -20,6 +24,7 @@ final readonly class PostData
         public ?AuthorData $author = null,
         public array $attachments = [],
         public array $reactions = [],
+        public array $comments = [],
     ) {}
 
     public static function fromModel(Post $post, ?int $currentUserId = null): self
@@ -64,8 +69,22 @@ final readonly class PostData
                 ->all();
         }
 
+        /** @var list<CommentData>|null $prebuiltTree */
+        $prebuiltTree = $post->getAttribute('comment_tree');
+
+        if (is_array($prebuiltTree)) {
+            /** @var list<CommentData> $comments */
+            $comments = $prebuiltTree;
+        } elseif ($post->relationLoaded('comments')) {
+            /** @var Collection<int, Comment> $loadedComments */
+            $loadedComments = $post->comments;
+            $comments = app(CommentTreeBuilder::class)->buildByPostIds($loadedComments)[$post->id] ?? [];
+        } else {
+            $comments = [];
+        }
+
         return new self(
-            id: (string) ($post->uuid ?? $post->id),
+            id: (string) ($post->uuid ?: $post->id),
             body: $post->body,
             createdAt: $post->created_at?->toIso8601String() ?? '',
             author: $post->relationLoaded('user') && $post->user
@@ -73,6 +92,7 @@ final readonly class PostData
                 : null,
             attachments: $attachments,
             reactions: $reactions,
+            comments: $comments,
         );
     }
 
@@ -93,6 +113,10 @@ final readonly class PostData
             'reactions' => array_map(
                 static fn (PostReactionData $reaction): array => $reaction->toArray(),
                 $this->reactions,
+            ),
+            'comments' => array_map(
+                static fn (CommentData $comment): array => $comment->toArray(),
+                $this->comments,
             ),
         ];
     }

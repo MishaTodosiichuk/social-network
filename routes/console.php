@@ -10,3 +10,7 @@ Artisan::command('inspire', function () {
 Schedule::command('posts:prune-expired --days=30')
     ->daily()
     ->withoutOverlapping();
+
+Schedule::command('comments:prune-expired --days=30')
+    ->daily()
+    ->withoutOverlapping();

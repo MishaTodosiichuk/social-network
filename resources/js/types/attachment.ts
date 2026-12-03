@@ -25,3 +25,7 @@ export interface EditPostSavedPayload {
     files: File[];
     deletedAttachments: string[];
 }
+export interface OpenLightboxPayload {
+    images: Attachment[];
+    index: number;
+}

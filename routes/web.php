@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CommentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
@@ -25,6 +26,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/{post:uuid}', [PostController::class, 'update'])->name('update');
         Route::delete('/{post:uuid}', [PostController::class, 'destroy'])->name('destroy');
         Route::post('/{post:uuid}/reaction', [PostController::class, 'reaction'])->name('reaction');
+    });
+
+    Route::prefix('comment')->name('comment.')->group(function () {
+        Route::post('/', [CommentController::class, 'store'])->name('store');
+        Route::patch('/{comment:uuid}', [CommentController::class, 'update'])->name('update');
+        Route::delete('/{comment:uuid}', [CommentController::class, 'destroy'])->name('destroy');
     });
 });
 

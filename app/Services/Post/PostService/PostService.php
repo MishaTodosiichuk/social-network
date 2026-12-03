@@ -11,7 +11,7 @@ use App\Models\User;
 use App\Repositories\GroupRepository\GroupRepositoryInterface;
 use App\Repositories\PostRepository\PostRepositoryInterface;
 use App\Support\RichTextSanitizer;
-use Illuminate\Auth\Access\AuthorizationException;
+use App\Traits\EnsuresModelOwner;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
@@ -20,6 +20,8 @@ use Throwable;
 
 readonly class PostService implements PostServiceInterface
 {
+    use EnsuresModelOwner;
+
     public function __construct(
         private PostRepositoryInterface $postRepository,
         private GroupRepositoryInterface $groupRepository,
@@ -55,7 +57,7 @@ readonly class PostService implements PostServiceInterface
 
     public function update(User $user, Post $post, array $data): Post
     {
-        $this->ensurePostOwner($user, $post);
+        $this->ensureOwner($user, $post, 'You do not own this post.');
 
         $attributes = [];
 
@@ -71,7 +73,7 @@ readonly class PostService implements PostServiceInterface
      */
     public function delete(User $user, Post $post): void
     {
-        $this->ensurePostOwner($user, $post);
+        $this->ensureOwner($user, $post, 'You do not own this post.');
 
         $deletedById = $user->getAuthIdentifier();
 
@@ -107,7 +109,7 @@ readonly class PostService implements PostServiceInterface
             ->map(static function (ReactionTypeEnum $enumCase) use ($groupedReactions, $userId): array {
                 $items = $groupedReactions->get($enumCase->value, collect());
                 $hasUserReaction = $items->contains(
-                    static fn (PostReaction $reaction): bool => (int) $reaction->user_id === $userId,
+                    static fn (PostReaction $reaction): bool => $reaction->user_id === $userId,
                 );
 
                 return PostReactionData::fromTypeAndCount(
@@ -118,13 +120,6 @@ readonly class PostService implements PostServiceInterface
             })
             ->values()
             ->all();
-    }
-
-    private function ensurePostOwner(User $user, Post $post): void
-    {
-        if ((int) $post->user_id !== (int) $user->getAuthIdentifier()) {
-            throw new AuthorizationException('You do not own this post.');
-        }
     }
 
     private function formatPaginator(Paginator|CursorPaginator $paginator, ?int $currentUserId = null): array

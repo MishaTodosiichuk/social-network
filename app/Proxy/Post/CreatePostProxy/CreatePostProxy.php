@@ -17,7 +17,8 @@ final readonly class CreatePostProxy implements CreatePostProxyInterface
     ) {}
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
+     *
      * @throws Throwable
      */
     public function handle(User $user, array $data): PostData

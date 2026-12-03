@@ -6,6 +6,8 @@ use App\Proxy\Post\CreatePostProxy\CreatePostProxy;
 use App\Proxy\Post\CreatePostProxy\CreatePostProxyInterface;
 use App\Proxy\Post\UpdatePostProxy\UpdatePostProxy;
 use App\Proxy\Post\UpdatePostProxy\UpdatePostProxyInterface;
+use App\Repositories\CommentRepository\CommentRepository;
+use App\Repositories\CommentRepository\CommentRepositoryInterface;
 use App\Repositories\GroupRepository\GroupRepository;
 use App\Repositories\GroupRepository\GroupRepositoryInterface;
 use App\Repositories\PostAttachmentRepository\PostAttachmentRepository;
@@ -16,6 +18,8 @@ use App\Repositories\UserPasswordRepository\UserPasswordRepository;
 use App\Repositories\UserPasswordRepository\UserPasswordRepositoryInterface;
 use App\Repositories\UserProfileRepository\UserProfileRepository;
 use App\Repositories\UserProfileRepository\UserProfileRepositoryInterface;
+use App\Services\Comment\CommentService\CommentService;
+use App\Services\Comment\CommentService\CommentServiceInterface;
 use App\Services\Post\PostAttachmentService\PostAttachmentService;
 use App\Services\Post\PostAttachmentService\PostAttachmentServiceInterface;
 use App\Services\Post\PostService\PostService;
@@ -48,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PostAttachmentServiceInterface::class, PostAttachmentService::class);
         $this->app->bind(PostAttachmentRepositoryInterface::class, PostAttachmentRepository::class);
         $this->app->bind(UpdatePostProxyInterface::class, UpdatePostProxy::class);
+        $this->app->bind(CommentServiceInterface::class, CommentService::class);
+        $this->app->bind(CommentRepositoryInterface::class, CommentRepository::class);
     }
 
     /**

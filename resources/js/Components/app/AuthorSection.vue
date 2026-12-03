@@ -4,29 +4,23 @@ import { usePage } from "@inertiajs/vue3";
 import { formatDate, formatTimeAgo } from "@/helpers/formatter-date";
 import ActionMenuItem from "@/Components/app/ActionMenuItem.vue";
 import ActionMenu from "@/Components/app/ActionMenu.vue";
-import { Post } from "@/types/post";
+import type { Author } from "@/types/author";
+import {Group} from "@/types/group";
 
 interface Props {
-    post: Post;
+    author: Author;
+    createdAt: string;
+    group?: Group | null;
     activeActionButton?: boolean;
+    canEdit?: boolean;
+    canDelete?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
+    group: null,
     activeActionButton: true,
-    post: () => ({
-        id: "",
-        body: "",
-        created_at: "",
-        author: {
-            id: "",
-            name: "",
-            username: "",
-            avatar_url: "",
-        },
-        group: null,
-        attachments: [],
-        reactions: [],
-    }),
+    canEdit: true,
+    canDelete: true,
 });
 
 const emit = defineEmits<{
@@ -37,55 +31,64 @@ const emit = defineEmits<{
 const page = usePage();
 
 const isOwner = computed<boolean>(() => {
-    const authUserId = page.props.auth?.user?.uuid;
-    const authorId = props.post.author?.id;
-    if (authUserId === undefined || authUserId === null || authorId === undefined || authorId === null) {
+    const authUserUuid = page.props.auth?.user?.uuid;
+    const authorId = props.author?.id;
+
+    if (!authUserUuid || !authorId) {
         return false;
     }
 
-    return String(authUserId) === String(authorId);
+    return String(authUserUuid) === String(authorId);
 });
 
-const canShowActions = computed<boolean>(() => props.activeActionButton && isOwner.value);
+const canShowActions = computed<boolean>(
+    () => props.activeActionButton && isOwner.value && (props.canEdit || props.canDelete),
+);
 </script>
 
 <template>
-    <header class="flex items-center gap-2 mb-3">
-        <a href="#">
+    <header class="flex items-center gap-2">
+        <a href="#" @click.prevent class="shrink-0">
             <img
                 class="w-[40px] h-[40px] rounded-full border-2 object-cover hover:border-blue-500 transition-all"
-                :src="post.author.avatar_url"
-                :alt="post.author.name"
+                :src="author.avatar_url || '/images/default-avatar.png'"
+                :alt="author.name"
             >
         </a>
-        <div class="w-full flex justify-between items-center">
-            <div class="flex flex-col gap-1">
-                <h4 class="font-bold">
+
+        <div class="w-full flex justify-between items-center min-w-0">
+            <div class="flex flex-col gap-0.5 min-w-0">
+                <h4 class="font-bold text-sm truncate">
                     <a href="#" @click.prevent class="hover:underline">
-                        {{ post.author.name }}
+                        {{ author.name }}
                     </a>
-                    <template v-if="post.group">
+                    <template v-if="group">
                         <span class="mx-1 text-gray-400">&gt;</span>
                         <a href="#" @click.prevent class="hover:underline">
-                            {{ post.group?.title }}
+                            {{ group.title }}
                         </a>
                     </template>
                 </h4>
+
                 <small
-                    class="text-gray-400"
-                    :title="formatDate(post.created_at)"
+                    v-if="createdAt"
+                    class="text-gray-400 text-xs"
+                    :title="formatDate(createdAt)"
                 >
-                    {{ formatTimeAgo(post.created_at) }}
+                    {{ formatTimeAgo(createdAt) }}
                 </small>
             </div>
-            <div v-if="canShowActions" class="text-right">
+
+            <div v-if="canShowActions" class="text-right shrink-0">
                 <ActionMenu>
                     <ActionMenuItem
+                        v-if="canEdit"
                         label="Edit"
                         icon="pencil"
                         @click="emit('edit')"
                     />
                     <ActionMenuItem
+                        v-if="canDelete"
                         label="Delete"
                         icon="trash"
                         danger

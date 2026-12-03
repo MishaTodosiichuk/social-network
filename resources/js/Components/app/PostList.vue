@@ -1,16 +1,21 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import PostItem from "@/Components/app/PostItem.vue";
 import PostEditModal from "@/Components/Modal/PostEditModal.vue";
-import { Post } from "@/types/post";
-import { PostFeedPayload } from "@/types/post-feed-payload";
-import { deletePost, fetchPostsByCursor, updatePost } from "@/api/post";
+import ImageLightboxModal from "@/Components/app/ImageLightboxModal.vue";
 
-interface SavedPostPayload {
-    body: string;
-    files?: File[];
-    deletedAttachments?: string[];
-}
+import { fetchPostsByCursor } from "@/api/post";
+import type { Attachment, OpenLightboxPayload } from "@/types/attachment";
+import type { Post } from "@/types/post";
+import type { PostFeedPayload } from "@/types/post-feed-payload";
+import { usePostFeedMutations } from "@/сomposable/usePostFeedMutations";
+import { useCommentMutations } from "@/сomposable/useCommentMutations";
+import ConfirmDeleteModal from "@/Components/Modal/ConfirmDeleteModal.vue";
+
+type PendingDeletion =
+    | { type: "post"; post: Post }
+    | { type: "comment"; postId: string; commentId: string }
+    | null;
 
 const props = defineProps<{
     feed: PostFeedPayload;
@@ -33,9 +38,79 @@ const nextCursor = ref<string | null>(props.feed.next_cursor);
 const hasMore = ref<boolean>(props.feed.has_more);
 const isLoadingMore = ref<boolean>(false);
 
-const editingPost = ref<Post | null>(null);
-const isEditModalOpen = ref<boolean>(false);
-const deletingPostId = ref<string | null>(null);
+const {
+    editingPost,
+    isEditModalOpen,
+    openEditModal,
+    closeEditModal,
+    syncEditingPost,
+    handlePostSaved,
+    handleDeletePost,
+} = usePostFeedMutations(posts);
+
+const {
+    submittingPostIds,
+    mutatingCommentIds,
+    handleCommentCreated,
+    handleCommentUpdated,
+    handleCommentDeleted,
+} = useCommentMutations(posts);
+
+const pendingDeletion = ref<PendingDeletion>(null);
+
+const isConfirmDeleting = computed<boolean>(() => {
+    if (!pendingDeletion.value) {
+        return false;
+    }
+
+    if (pendingDeletion.value.type === "comment") {
+        return mutatingCommentIds.value.has(pendingDeletion.value.commentId);
+    }
+
+    return false;
+});
+
+function requestPostDelete(post: Post): void {
+    pendingDeletion.value = { type: "post", post };
+}
+
+function requestCommentDelete(payload: { postId: string; commentId: string }): void {
+    pendingDeletion.value = {
+        type: "comment",
+        postId: payload.postId,
+        commentId: payload.commentId,
+    };
+}
+
+function closeDeleteModal(): void {
+    if (isConfirmDeleting.value) {
+        return;
+    }
+
+    pendingDeletion.value = null;
+}
+
+function confirmDeletion(): void {
+    const target = pendingDeletion.value;
+    if (!target) {
+        return;
+    }
+
+    if (target.type === "post") {
+        handleDeletePost(target.post);
+    } else {
+        handleCommentDeleted({
+            postId: target.postId,
+            commentId: target.commentId,
+        });
+    }
+
+    pendingDeletion.value = null;
+}
+
+const lightboxOpen = ref<boolean>(false);
+const lightboxIndex = ref<number>(0);
+const lightboxImages = ref<Attachment[]>([]);
 
 const scrollContainer = ref<HTMLElement | null>(null);
 const loadMoreTrigger = ref<HTMLElement | null>(null);
@@ -46,13 +121,7 @@ watch(
         if (!isLoadingMore.value) {
             const uniqueItems = deduplicatePosts(newFeed.items);
             posts.value = uniqueItems;
-
-            if (editingPost.value?.id !== undefined) {
-                const refreshedPost = uniqueItems.find((item) => item.id === editingPost.value?.id);
-                if (refreshedPost) {
-                    editingPost.value = refreshedPost;
-                }
-            }
+            syncEditingPost(uniqueItems);
         } else {
             const existingIds = new Set(posts.value.map((item) => item.id));
             const uniqueNewItems = newFeed.items.filter((item) => !existingIds.has(item.id));
@@ -65,57 +134,17 @@ watch(
     },
 );
 
-function openEditModal(post: Post) {
-    editingPost.value = post;
-    isEditModalOpen.value = true;
-}
-
-function handleEditModalClosed() {
-    editingPost.value = null;
-}
-
-function handleDeletePost(post: Post) {
-    if (!post.id || deletingPostId.value === post.id) {
+function handleOpenLightbox(payload: OpenLightboxPayload): void {
+    if (!payload.images.length) {
         return;
     }
 
-    deletingPostId.value = post.id;
-
-    deletePost(post.id, {
-        onSuccess: () => {
-            posts.value = posts.value.filter((item) => item.id !== post.id);
-        },
-        onFinish: () => {
-            deletingPostId.value = null;
-        },
-    });
+    lightboxImages.value = payload.images;
+    lightboxIndex.value = Math.max(0, Math.min(payload.index, payload.images.length - 1));
+    lightboxOpen.value = true;
 }
 
-function handlePostSaved(payload: SavedPostPayload) {
-    const currentPost = editingPost.value;
-    if (!currentPost?.id) {
-        return;
-    }
-
-    updatePost(
-        currentPost.id,
-        {
-            body: payload.body,
-            files: payload.files ?? [],
-            deleted_attachments: payload.deletedAttachments ?? [],
-        },
-        {
-            onSuccess: () => {
-                const target = posts.value.find((item) => item.id === currentPost.id);
-                if (target) {
-                    target.body = payload.body;
-                }
-            },
-        },
-    );
-}
-
-function loadMore() {
+function loadMore(): void {
     if (!hasMore.value || !nextCursor.value || isLoadingMore.value) {
         return;
     }
@@ -169,15 +198,41 @@ onBeforeUnmount(() => {
             v-model="isEditModalOpen"
             :post="editingPost"
             @saved="handlePostSaved"
-            @close="handleEditModalClosed"
+            @close="closeEditModal"
+        />
+
+        <ImageLightboxModal
+            v-model="lightboxOpen"
+            v-model:initial-index="lightboxIndex"
+            :images="lightboxImages"
+        />
+
+        <ConfirmDeleteModal
+            :show="pendingDeletion !== null"
+            :title="pendingDeletion?.type === 'post' ? 'Delete post?' : 'Delete comment?'"
+            :message="
+        pendingDeletion?.type === 'post'
+            ? 'The post along with all attachments and comments will be deleted. Continue?'
+            : 'The comment and all replies to it will be deleted. Continue?'
+    "
+            confirm-text="Delete"
+            cancel-text="Cancel"
+            :is-submitting="isConfirmDeleting"
+            @close="closeDeleteModal"
+            @confirm="confirmDeletion"
         />
 
         <PostItem
             v-for="(post, index) in posts"
             :key="post.id ?? `post-${index}`"
             :post="post"
+            :is-submitting-comment="submittingPostIds.has(String(post.id))"
             @edit="openEditModal"
-            @delete="handleDeletePost"
+            @delete="requestPostDelete"
+            @open-lightbox="handleOpenLightbox"
+            @comment-created="handleCommentCreated"
+            @comment-updated="handleCommentUpdated"
+            @comment-deleted="requestCommentDelete"
         />
 
         <div

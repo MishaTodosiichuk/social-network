@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import Modal from "@/Components/app/Modal.vue";
 import PostAttachmentsInput from "@/Components/app/PostAttachmentsInput.vue";
-import PostAuthorSection from "@/Components/app/PostAuthorSection.vue";
+import AuthorSection from "@/Components/app/AuthorSection.vue";
 import RichTextEditor from "@/Components/app/RichTextEditor.vue";
 import { Post } from "@/types/post";
 import FormActionButtons from "@/Components/app/FormActionButtons.vue";
@@ -110,7 +110,12 @@ function submit(close: () => void): void {
         max-width-class="max-w-lg"
         @update:model-value="emit('update:modelValue', $event)"
     >
-        <PostAuthorSection :post="post" :active-action-button="false" />
+        <AuthorSection
+            :author="post.author"
+            :created-at="post.created_at"
+            :group="post.group"
+            :active-action-button="false"
+        />
 
         <div class="mt-3">
             <RichTextEditor v-model="body" />

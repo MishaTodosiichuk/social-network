@@ -50,10 +50,18 @@ export function updatePost(
         onFinish?: () => void;
     },
 ): void {
-    router.patch(route("post.update", { post: postUuid }), payload, {
-        preserveScroll: true,
-        ...options,
-    });
+    router.patch(
+        route("post.update", { post: postUuid }),
+        {
+            body: payload.body,
+            files: payload.files,
+            deleted_attachments: payload.deleted_attachments,
+        },
+        {
+            preserveScroll: true,
+            ...options,
+        },
+    );
 }
 
 export function deletePost(
